@@ -84,7 +84,10 @@ function layoutOverlaps<T extends { s: number; e: number }>(items: T[]): Positio
   return out;
 }
 
-export function WeekView({ data }: { data: WeekViewData }) {
+/** Which side panels to show. The Ritual hides Ready Tasks while you protect Play and Faith. */
+export type WeekPanels = { ready: boolean; protect: boolean };
+
+export function WeekView({ data, panels = { ready: true, protect: true } }: { data: WeekViewData; panels?: WeekPanels }) {
   const zone = data.timeZone;
   const { dayStartHour: from, dayEndHour: to } = data;
   const [refused, setRefused] = useState<Pending | null>(null);
@@ -182,9 +185,21 @@ export function WeekView({ data }: { data: WeekViewData }) {
     DateTime.fromISO(item.end, { zone }) > day.startOf("day");
   const clock = (iso: string) => DateTime.fromISO(iso, { zone }).toFormat("h:mma").replace(":00", "").toLowerCase();
 
+  const feedback = (
+    <>
+      {message && (
+        <p role="alert" className="mt-3 text-sm text-red-700">
+          {message}
+        </p>
+      )}
+      {pending && <p className="mt-3 text-xs text-muted">Updating your calendar…</p>}
+    </>
+  );
+
   return (
     <div className="mt-6 grid gap-4 lg:grid-cols-[14rem_1fr]">
       <div className="space-y-4 lg:self-start">
+      {panels.ready && (
       <aside aria-label="Ready to schedule" className="rounded-2xl border border-line bg-card p-3">
         <h2 className="text-sm font-semibold">Ready to schedule</h2>
         <p className="text-xs text-muted">Drag a Task onto a free slot.</p>
@@ -208,13 +223,10 @@ export function WeekView({ data }: { data: WeekViewData }) {
             ))}
           </ul>
         )}
-        {message && (
-          <p role="alert" className="mt-3 text-sm text-red-700">
-            {message}
-          </p>
-        )}
-        {pending && <p className="mt-3 text-xs text-muted">Updating your calendar…</p>}
+        {panels.ready && feedback}
       </aside>
+      )}
+      {panels.protect && (
       <aside aria-label="Protect time" className="rounded-2xl border border-line bg-card p-3">
         <h2 className="text-sm font-semibold">Protect time</h2>
         <p className="text-xs text-muted">Drag onto any time, evenings and weekends too.</p>
@@ -234,7 +246,9 @@ export function WeekView({ data }: { data: WeekViewData }) {
             </li>
           ))}
         </ul>
+        {!panels.ready && feedback}
       </aside>
+      )}
       </div>
 
     <div className="overflow-x-auto rounded-2xl border border-line bg-card p-3">

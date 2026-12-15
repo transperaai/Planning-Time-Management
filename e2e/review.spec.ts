@@ -18,6 +18,7 @@ test("Friday look-back: estimates vs actuals, a weekend Override in your own wor
   await expect(page.getByRole("status")).toBeVisible();
   await page.goto("/week");
   await page.getByRole("link", { name: "Next →" }).click();
+  await page.waitForURL(/week=/);
 
   // Tick one Task done: estimated 1h, took 1h 36m.
   await dragTo(page, "List ten warm leads", /^Wednesday/, 10);
