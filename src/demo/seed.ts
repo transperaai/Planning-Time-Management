@@ -23,6 +23,11 @@ export const demoOutcomes: DemoOutcome[] = [
     why: "Everything else flows from this.",
     projects: ["Morning reading plan"],
   },
+  {
+    title: "Look after my health",
+    why: "So I have energy for the people and work I love.",
+    projects: ["Run a 10k"],
+  },
 ];
 
 export const demoLifeAdminProjects = ["Do my tax return", "Household admin"];

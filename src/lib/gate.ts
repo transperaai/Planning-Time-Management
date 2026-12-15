@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { DateTime } from "luxon";
 import {
   bufferedMinutes,
@@ -59,7 +59,15 @@ export async function gateFor(workspace: Workspace, taskId: string, draft: Draft
     db
       .select({ id: task.id, title: task.title, estimateMinutes: task.estimateMinutes, dueDate: task.dueDate })
       .from(task)
-      .where(and(eq(task.ownerId, ownerId), eq(task.status, "ready"), isNotNull(task.dueDate))),
+      .leftJoin(schema.project, eq(schema.project.id, task.projectId))
+      .where(
+        and(
+          eq(task.ownerId, ownerId),
+          eq(task.status, "ready"),
+          isNotNull(task.dueDate),
+          or(isNull(schema.project.status), ne(schema.project.status, "someday")),
+        ),
+      ),
   ]);
 
   const skip = new Set([taskId, ...excluding]);

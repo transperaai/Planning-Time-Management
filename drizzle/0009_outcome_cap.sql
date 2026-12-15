@@ -1,0 +1,1 @@
+ALTER TABLE "capacity_settings" ADD COLUMN "max_active_outcomes" integer DEFAULT 3 NOT NULL;

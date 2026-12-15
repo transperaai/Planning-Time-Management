@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { deleteTask, saveTask, setTaskStatus, splitTask, TaskError, type TaskInput } from "@/lib/tasks";
+import { deleteTask, saveTask, splitTask, TaskError, type TaskInput } from "@/lib/tasks";
+import { parkTask } from "@/lib/someday";
 import { markReady, type GateDecision, type GateResult } from "@/lib/gate";
 import { requireWorkspace } from "@/lib/workspace";
 
@@ -37,8 +38,7 @@ export async function splitTaskAction(id: string, parts: { title: string; estima
 }
 
 export async function sendToSomedayAction(id: string) {
-  const { ownerId } = await requireWorkspace();
-  await setTaskStatus(ownerId, id, "someday");
+  await parkTask(await requireWorkspace(), id);
   revalidatePath("/", "layout");
   redirect("/inbox");
 }
