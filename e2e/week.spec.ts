@@ -37,6 +37,7 @@ test("moves between weeks and back to this week", async ({ page }) => {
   const thisWeek = await heading.textContent();
 
   await page.getByRole("link", { name: "Next →" }).click();
+  await page.waitForURL(/week=/);
   await expect(heading).not.toHaveText(thisWeek!);
   await page.getByRole("link", { name: "← Previous" }).click();
   await page.getByRole("link", { name: "← Previous" }).click();

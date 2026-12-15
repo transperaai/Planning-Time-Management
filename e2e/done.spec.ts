@@ -10,6 +10,7 @@ test("tick a Task done, say how long it really took, and see Est vs Actual", asy
   await expect(page.getByRole("status")).toBeVisible();
   await page.goto("/week");
   await page.getByRole("link", { name: "Next →" }).click();
+  await page.waitForURL(/week=/);
 
   const task = page.getByRole("complementary", { name: "Ready to schedule" }).getByRole("listitem").filter({ hasText: "List ten warm leads" });
   await task.dragTo(day(page, /^Wednesday/), { targetPosition: { x: 40, y: (10 - FIRST_HOUR) * HOUR_PX + 4 } });

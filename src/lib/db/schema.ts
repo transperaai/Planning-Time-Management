@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 // ── Better Auth tables ──────────────────────────────────────────────────────
 
@@ -257,6 +257,12 @@ export const capacitySettings = pgTable("capacity_settings", {
   /** Weekly minimums, in minutes. */
   playMinimumMinutes: integer("play_minimum_minutes").notNull().default(180),
   faithMinimumMinutes: integer("faith_minimum_minutes").notNull().default(90),
+  /** Friday Ritual nudge: ISO weekday (5 = Friday) and local "HH:mm". */
+  ritualWeekday: integer("ritual_weekday").notNull().default(5),
+  ritualTime: text("ritual_time").notNull().default("16:30"),
+  /** The next nudge, booked on the Planned calendar. */
+  ritualEventId: text("ritual_event_id"),
+  ritualEventStart: timestamp("ritual_event_start", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -296,4 +302,22 @@ export const protectedBlock = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("protected_block_owner_start_idx").on(t.ownerId, t.start)],
+);
+
+export const ritualStep = ["inbox", "review", "protect", "plan"] as const;
+
+/** One Friday Ritual per planned week: where you got to, and when you finished. */
+export const ritual = pgTable(
+  "ritual",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    /** Monday 00:00 local of the week being planned. */
+    weekStart: timestamp("week_start", { withTimezone: true }).notNull(),
+    step: text("step", { enum: ritualStep }).notNull().default("inbox"),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("ritual_owner_week_idx").on(t.ownerId, t.weekStart)],
 );

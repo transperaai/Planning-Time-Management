@@ -10,8 +10,9 @@ import { openWorkspace } from "@/lib/open-workspace";
 
 export const metadata: Metadata = { title: "Task · Planner" };
 
-export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
+export default async function TaskPage({ params, searchParams }: PageProps<"/tasks/[id]">) {
   const { id } = await params;
+  const fromRitual = (await searchParams).from === "ritual";
   const workspace = await openWorkspace();
   const [task, plan, capacity] = await Promise.all([
     getTask(workspace.ownerId, id),
@@ -27,8 +28,8 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
 
   return (
     <AppShell workspace={workspace}>
-      <Link href="/inbox" className="text-sm text-muted hover:text-foreground">
-        ← Inbox
+      <Link href={fromRitual ? "/ritual" : "/inbox"} className="text-sm text-muted hover:text-foreground">
+        {fromRitual ? "← Back to the Ritual" : "← Inbox"}
       </Link>
       <TaskEditor key={task.id} task={task} projects={projects} bufferPercent={capacity.bufferPercent} />
     </AppShell>

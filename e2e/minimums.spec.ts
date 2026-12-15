@@ -18,6 +18,7 @@ test("place Play and Time with Jesus; the meter fills; they're Walls for work an
   // Next week, so every day is still ahead whatever day this runs.
   await page.goto("/week");
   await page.getByRole("link", { name: "Next →" }).click();
+  await page.waitForURL(/week=/);
   await expect(meter(page)).toContainText("Play 0h / 3h");
   await expect(meter(page)).toContainText("Time with Jesus 0h / 1h 30m");
 

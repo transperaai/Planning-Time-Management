@@ -30,6 +30,7 @@ export function AppHeader({ user, demo, inboxCount, wide = false }: Props) {
           <NavLink href="/week">Week</NavLink>
           <NavLink href="/plan">Plan</NavLink>
           <NavLink href="/review">Review</NavLink>
+          <NavLink href="/ritual">Ritual</NavLink>
           <NavLink href="/quote">Quote</NavLink>
           <NavLink href="/someday">Someday</NavLink>
           <NavLink href="/boundaries">Boundaries</NavLink>

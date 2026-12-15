@@ -21,6 +21,7 @@ test("Tasks are booked with the Buffer, and hours left go down honestly", async 
   await expect(panel(page).getByRole("listitem").filter({ hasText: "List ten warm leads" })).toContainText("1h (1h 30m with buffer)");
 
   await page.getByRole("link", { name: "Next →" }).click();
+  await page.waitForURL(/week=/);
   await expect(page).toHaveURL(/week=/);
   const task = panel(page).getByRole("listitem").filter({ hasText: "List ten warm leads" });
   await task.dragTo(page.getByRole("group", { name: /^Wednesday/ }), { targetPosition: { x: 40, y: (10 - FIRST_HOUR) * HOUR_PX + 4 } });
