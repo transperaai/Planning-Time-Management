@@ -3,10 +3,13 @@
 import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { seedDemoWorkspace } from "@/demo/seed-workspace";
 import { DEMO_COOKIE } from "@/lib/viewer";
 
 export async function turnOnDemoMode() {
-  (await cookies()).set(DEMO_COOKIE, randomUUID(), {
+  const workspaceId = randomUUID();
+  await seedDemoWorkspace(`demo:${workspaceId}`);
+  (await cookies()).set(DEMO_COOKIE, workspaceId, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

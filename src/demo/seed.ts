@@ -10,7 +10,7 @@ import { planningWeekOf } from "@/planning-engine";
 export const DEMO_TIME_ZONE = "Australia/Melbourne";
 
 export type DemoOutcome = { title: string; why: string; projects: string[] };
-export type DemoTask = { title: string; project: string; estimateMinutes: number | null; status: "Inbox" | "Ready" };
+export type DemoTask = { title: string; project: string; estimateMinutes: number | null; status: "Ready" };
 
 export const demoOutcomes: DemoOutcome[] = [
   {
@@ -30,8 +30,15 @@ export const demoTasks: DemoTask[] = [
   { title: "List ten warm leads", project: "Set up a client pipeline", estimateMinutes: 60, status: "Ready" },
   { title: "Fix invoice template", project: "Life admin", estimateMinutes: 30, status: "Ready" },
   { title: "Draft new homepage copy", project: "Refresh my website", estimateMinutes: 120, status: "Ready" },
-  { title: "Book car service", project: "Life admin", estimateMinutes: null, status: "Inbox" },
-  { title: "Idea: podcast with Tom?", project: "", estimateMinutes: null, status: "Inbox" },
+];
+
+/** Brain-dumped items waiting in the demo Inbox, oldest first. */
+export const demoInboxTitles = [
+  "Book car service",
+  "Idea: podcast with Tom?",
+  "Renew passport",
+  "Ask church about the youth camp roster",
+  "Look into a standing desk",
 ];
 
 /** A believable fake week of existing calendar events for the week containing `now`. */

@@ -63,3 +63,23 @@ export const verification = pgTable(
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
 );
+
+// ── Planning data ───────────────────────────────────────────────────────────
+// Every row belongs to an owner: a signed-in user's id, or "demo:<workspace id>"
+// for demo mode. Queries must always filter by owner.
+
+export const taskStatus = ["inbox", "ready", "scheduled", "done", "dropped", "someday"] as const;
+export type TaskStatus = (typeof taskStatus)[number];
+
+export const task = pgTable(
+  "task",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    title: text("title").notNull(),
+    status: text("status", { enum: taskStatus }).notNull().default("inbox"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("task_owner_status_idx").on(t.ownerId, t.status, t.createdAt)],
+);
