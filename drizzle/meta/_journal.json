@@ -36,6 +36,13 @@
       "when": 1797334300060,
       "tag": "0004_task_details",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797334868003,
+      "tag": "0005_scheduling",
+      "breakpoints": true
     }
   ]
 }

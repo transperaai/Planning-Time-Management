@@ -27,7 +27,7 @@ async function connect(): Promise<Db> {
   // On Vercel without Neon (e.g. before it's attached) only /tmp is writable; data there is throwaway.
   const fallbackDir = process.env.VERCEL ? "/tmp/pglite" : path.join(process.cwd(), ".data", "pglite");
   const dir = process.env.PGLITE_DIR ?? fallbackDir;
-  mkdirSync(dir, { recursive: true });
+  if (!dir.startsWith("memory://")) mkdirSync(dir, { recursive: true });
   const client = new PGlite(dir);
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });

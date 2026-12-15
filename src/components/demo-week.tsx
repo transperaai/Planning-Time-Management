@@ -1,5 +1,5 @@
 import { DateTime } from "luxon";
-import { calendarGatewayFor } from "@/calendar-gateway";
+import { calendarGatewayFor, fakeCalendarState } from "@/calendar-gateway";
 import Link from "next/link";
 import { DEMO_TIME_ZONE, demoCalendarEvents } from "@/demo/seed";
 import { listTasks } from "@/lib/tasks";
@@ -17,7 +17,7 @@ export async function DemoWeek({ ownerId }: { ownerId: string }) {
   const projectTitle = new Map(
     [...outcomes.flatMap((o) => o.projects), ...lifeAdmin].map((p) => [p.id, p.title] as const),
   );
-  const gateway = calendarGatewayFor({ demo: true, demoEvents: demoCalendarEvents(now) });
+  const gateway = calendarGatewayFor({ demo: true, fake: fakeCalendarState(demoCalendarEvents(now)) });
   const week = planningWeekOf(now, DEMO_TIME_ZONE);
   const events = await gateway.listBusy(week);
   const fmt = (d: Date, f: string) => DateTime.fromJSDate(d, { zone: DEMO_TIME_ZONE }).toFormat(f);

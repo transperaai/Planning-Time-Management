@@ -1,0 +1,133 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { and, eq, gte, lt } from "drizzle-orm";
+import { checkPlacement, type OverrideKind } from "@/planning-engine";
+import { getBoundaries } from "./boundaries";
+import { calendarFor, rememberPlannedCalendar } from "./calendar";
+import { getDb, schema } from "./db";
+import type { Workspace } from "./workspace";
+
+const { task, scheduledBlock, override } = schema;
+
+export class ScheduleError extends Error {}
+
+export type ScheduleResult =
+  | { ok: true }
+  | { ok: false; wall: { reason: string; overrideKind: OverrideKind } }
+  | { ok: false; message: string };
+
+export type ScheduledBlockView = {
+  taskId: string;
+  title: string;
+  start: Date;
+  end: Date;
+  estimateMinutes: number;
+};
+
+export async function listScheduledBlocks(ownerId: string, range: { start: Date; end: Date }): Promise<ScheduledBlockView[]> {
+  const db = await getDb();
+  const rows = await db
+    .select({
+      taskId: scheduledBlock.taskId,
+      title: task.title,
+      start: scheduledBlock.start,
+      end: scheduledBlock.end,
+      estimateMinutes: task.estimateMinutes,
+    })
+    .from(scheduledBlock)
+    .innerJoin(task, eq(task.id, scheduledBlock.taskId))
+    .where(and(eq(scheduledBlock.ownerId, ownerId), lt(scheduledBlock.start, range.end), gte(scheduledBlock.end, range.start)));
+  return rows.map((r) => ({ ...r, estimateMinutes: r.estimateMinutes ?? 0 }));
+}
+
+/** How long a Task's block is. Buffer arrives in ticket 09; until then it's the Estimate (1×). */
+export function blockMinutes(estimateMinutes: number): number {
+  return estimateMinutes;
+}
+
+type PlaceInput = { taskId: string; start: Date; overrideReason?: string };
+
+/**
+ * Puts a Ready Task on the calendar, or moves an already Scheduled one.
+ * Walls refuse the placement unless an Override reason is given.
+ */
+export async function placeTask(workspace: Workspace, input: PlaceInput): Promise<ScheduleResult> {
+  const { ownerId } = workspace;
+  const db = await getDb();
+  const [row] = await db
+    .select()
+    .from(task)
+    .leftJoin(scheduledBlock, eq(scheduledBlock.taskId, task.id))
+    .where(and(eq(task.id, input.taskId), eq(task.ownerId, ownerId)));
+  if (!row) return { ok: false, message: "That Task doesn't exist any more." };
+  const t = row.task;
+  const existing = row.scheduled_block;
+  if (!existing && t.status !== "ready") return { ok: false, message: "Only Ready Tasks can go on the calendar." };
+  if (!t.estimateMinutes) return { ok: false, message: "This Task needs an Estimate first." };
+
+  const start = new Date(Math.round(input.start.getTime() / 60_000) * 60_000);
+  const end = new Date(start.getTime() + blockMinutes(t.estimateMinutes) * 60_000);
+  const boundaries = await getBoundaries(ownerId);
+  const placement = checkPlacement(boundaries, { start, end });
+
+  const reason = input.overrideReason?.trim();
+  if (!placement.allowed && !reason) {
+    return { ok: false, wall: { reason: placement.reason, overrideKind: placement.overrideKind } };
+  }
+
+  const gateway = await calendarFor(workspace, start);
+  const calendarId = await gateway.ensurePlannedCalendar(boundaries.timeZone);
+  if (!workspace.demo) await rememberPlannedCalendar(ownerId, calendarId);
+
+  const now = new Date();
+  if (existing) {
+    await gateway.movePlannedEvent(calendarId, existing.calendarEventId, { start, end, timeZone: boundaries.timeZone });
+    await db.update(scheduledBlock).set({ start, end, updatedAt: now }).where(eq(scheduledBlock.id, existing.id));
+  } else {
+    const eventId = await gateway.createPlannedEvent(calendarId, {
+      title: t.title,
+      description: t.why || undefined,
+      start,
+      end,
+      timeZone: boundaries.timeZone,
+    });
+    await db.transaction(async (tx) => {
+      await tx.insert(scheduledBlock).values({ id: randomUUID(), ownerId, taskId: t.id, start, end, calendarEventId: eventId });
+      await tx.update(task).set({ status: "scheduled", updatedAt: now }).where(eq(task.id, t.id));
+    });
+  }
+
+  if (!placement.allowed && reason) {
+    await db.insert(override).values({
+      id: randomUUID(),
+      ownerId,
+      taskId: t.id,
+      taskTitle: t.title,
+      kind: placement.overrideKind,
+      wallLabel: placement.reason,
+      reason: reason.slice(0, 1000),
+      start,
+      end,
+    });
+  }
+  return { ok: true };
+}
+
+/** Takes a Task off the calendar: deletes its Planned event and puts it back to Ready. */
+export async function unscheduleTask(workspace: Workspace, taskId: string): Promise<void> {
+  const { ownerId } = workspace;
+  const db = await getDb();
+  const [block] = await db
+    .select()
+    .from(scheduledBlock)
+    .where(and(eq(scheduledBlock.taskId, taskId), eq(scheduledBlock.ownerId, ownerId)));
+  if (!block) return;
+  const boundaries = await getBoundaries(ownerId);
+  const gateway = await calendarFor(workspace, block.start);
+  const calendarId = await gateway.ensurePlannedCalendar(boundaries.timeZone);
+  await gateway.deletePlannedEvent(calendarId, block.calendarEventId);
+  await db.transaction(async (tx) => {
+    await tx.delete(scheduledBlock).where(eq(scheduledBlock.id, block.id));
+    await tx.update(task).set({ status: "ready", updatedAt: new Date() }).where(eq(task.id, taskId));
+  });
+}

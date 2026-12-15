@@ -161,3 +161,50 @@ export const step = pgTable(
   },
   (t) => [index("step_task_idx").on(t.taskId, t.position)],
 );
+
+/** Where a Task sits on the calendar. One block per Task. */
+export const scheduledBlock = pgTable(
+  "scheduled_block",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    taskId: text("task_id")
+      .notNull()
+      .unique()
+      .references(() => task.id, { onDelete: "cascade" }),
+    start: timestamp("start", { withTimezone: true }).notNull(),
+    end: timestamp("end", { withTimezone: true }).notNull(),
+    /** The event on the Planned calendar. The app only ever changes events listed here. */
+    calendarEventId: text("calendar_event_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("scheduled_block_owner_start_idx").on(t.ownerId, t.start)],
+);
+
+export const overrideKind = ["weekday-wall", "weekend", "play-faith"] as const;
+
+/** A deliberate placement through a Wall, with the typed reason. Shown in the weekly review. */
+export const override = pgTable(
+  "override",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    taskId: text("task_id").references(() => task.id, { onDelete: "set null" }),
+    taskTitle: text("task_title").notNull(),
+    kind: text("kind", { enum: overrideKind }).notNull(),
+    wallLabel: text("wall_label").notNull(),
+    reason: text("reason").notNull(),
+    start: timestamp("start", { withTimezone: true }).notNull(),
+    end: timestamp("end", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("override_owner_start_idx").on(t.ownerId, t.start)],
+);
+
+/** Per-owner calendar wiring. */
+export const calendarSettings = pgTable("calendar_settings", {
+  ownerId: text("owner_id").primaryKey(),
+  plannedCalendarId: text("planned_calendar_id"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
