@@ -6,6 +6,8 @@ import { WeekView, type WeekViewData } from "@/components/week-view";
 import type { BusyBlock } from "@/calendar-gateway";
 import { getBoundaries } from "@/lib/boundaries";
 import { calendarFor } from "@/lib/calendar";
+import { listScheduledBlocks } from "@/lib/schedule";
+import { listTasks } from "@/lib/tasks";
 import { requireWorkspace } from "@/lib/workspace";
 import { planningWeekOf, wallsForWeek } from "@/planning-engine";
 
@@ -28,14 +30,19 @@ export default async function WeekPage({ searchParams }: PageProps<"/week">) {
   let events: BusyBlock[] = [];
   let calendarProblem = false;
   try {
-    events = await calendarFor(workspace, at.toJSDate()).listBusy(week);
+    events = await (await calendarFor(workspace, at.toJSDate())).listBusy(week);
   } catch (error) {
     console.error("[week] listing busy time failed", error);
     calendarProblem = true;
   }
 
-  // Show wake to bedtime, stretched to fit any event outside it.
-  const eventHours = events.flatMap((e) => {
+  const [blocks, ready] = await Promise.all([
+    listScheduledBlocks(workspace.ownerId, week),
+    listTasks(workspace.ownerId, ["ready"]),
+  ]);
+
+  // Show wake to bedtime, stretched to fit any event or block outside it.
+  const eventHours = [...events, ...blocks].flatMap((e) => {
     const s = DateTime.fromJSDate(e.start, { zone });
     const en = DateTime.fromJSDate(e.end, { zone });
     return [s.hour, en.hasSame(s, "day") ? Math.ceil(en.hour + en.minute / 60) : 24];
@@ -51,6 +58,11 @@ export default async function WeekPage({ searchParams }: PageProps<"/week">) {
     dayEndHour,
     walls: wallsForWeek(boundaries, week.start).map((w) => ({ ...w, start: w.start.toISOString(), end: w.end.toISOString() })),
     events: events.map((e) => ({ ...e, start: e.start.toISOString(), end: e.end.toISOString() })),
+    blocks: blocks.map((b) => ({ ...b, start: b.start.toISOString(), end: b.end.toISOString() })),
+    readyTasks: ready
+      .filter((t) => t.estimateMinutes)
+      .map((t) => ({ id: t.id, title: t.title, estimateMinutes: t.estimateMinutes! })),
+    boundaries,
   };
 
   const isThisWeek = monday.hasSame(now, "week");
@@ -81,7 +93,7 @@ export default async function WeekPage({ searchParams }: PageProps<"/week">) {
       </div>
       <p className="mt-1 text-sm text-muted">
         {workspace.demo ? "Events from the pretend calendar." : "Events from all your Google calendars."} Shaded time is protected;
-        hover it to see why.
+        hover it to see why. Drag Ready Tasks onto the week; they appear on your Planned calendar.
       </p>
       {calendarProblem && (
         <p role="alert" className="mt-3 rounded-lg bg-[#fff4d6] px-3 py-2 text-sm">

@@ -26,3 +26,4 @@ export {
   suggestSplit,
   type ReadyProblem,
 } from "./tasks";
+export { checkPlacement, type OverrideKind, type Placement } from "./placement";

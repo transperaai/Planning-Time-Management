@@ -1,7 +1,9 @@
 "use client";
 
 import { DateTime } from "luxon";
-import type { WallKind } from "@/planning-engine";
+import { useState, useTransition } from "react";
+import { placeTaskAction, unscheduleTaskAction } from "@/app/week/actions";
+import { checkPlacement, formatEstimate, type BoundariesTemplate, type WallKind } from "@/planning-engine";
 
 export type WeekViewData = {
   timeZone: string;
@@ -11,7 +13,14 @@ export type WeekViewData = {
   dayEndHour: number;
   walls: { start: string; end: string; kind: WallKind; label: string }[];
   events: { id: string; title: string; calendarName: string; start: string; end: string }[];
+  blocks: { taskId: string; title: string; start: string; end: string; estimateMinutes: number }[];
+  readyTasks: { id: string; title: string; estimateMinutes: number }[];
+  boundaries: BoundariesTemplate;
 };
+
+type Pending = { taskId: string; title: string; start: string; reason: string };
+const SNAP_MINUTES = 15;
+const DRAG_TYPE = "application/x-planner-task";
 
 const HOUR_PX = 44;
 
@@ -54,9 +63,60 @@ function layoutOverlaps<T extends { s: number; e: number }>(items: T[]): Positio
 
 export function WeekView({ data }: { data: WeekViewData }) {
   const zone = data.timeZone;
+  const { dayStartHour: from, dayEndHour: to } = data;
+  const [refused, setRefused] = useState<Pending | null>(null);
+  const [overriding, setOverriding] = useState(false);
+  const [overrideReason, setOverrideReason] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const [dropHint, setDropHint] = useState<{ day: string; hour: number } | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const lengthOf = (taskId: string) =>
+    data.readyTasks.find((t) => t.id === taskId)?.estimateMinutes ??
+    data.blocks.find((b) => b.taskId === taskId)?.estimateMinutes ??
+    0;
+  const titleOf = (taskId: string) =>
+    data.readyTasks.find((t) => t.id === taskId)?.title ?? data.blocks.find((b) => b.taskId === taskId)?.title ?? "";
+
+  function place(taskId: string, start: DateTime, reason?: string) {
+    setMessage(null);
+    startTransition(async () => {
+      const result = await placeTaskAction(taskId, start.toUTC().toISO()!, reason);
+      if (result.ok) {
+        setRefused(null);
+        setOverriding(false);
+        setOverrideReason("");
+      } else if ("wall" in result) {
+        setRefused({ taskId, title: titleOf(taskId), start: start.toISO()!, reason: result.wall.reason });
+      } else {
+        setMessage(result.message);
+      }
+    });
+  }
+
+  function drop(taskId: string, start: DateTime) {
+    const minutes = lengthOf(taskId);
+    const check = checkPlacement(data.boundaries, {
+      start: start.toJSDate(),
+      end: start.plus({ minutes }).toJSDate(),
+    });
+    if (!check.allowed) {
+      setOverriding(false);
+      setOverrideReason("");
+      setRefused({ taskId, title: titleOf(taskId), start: start.toISO()!, reason: check.reason });
+      return;
+    }
+    place(taskId, start);
+  }
+
+  function slotAt(day: DateTime, e: React.DragEvent<HTMLDivElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const hours = from + (e.clientY - rect.top) / HOUR_PX;
+    const minutes = Math.floor((hours * 60) / SNAP_MINUTES) * SNAP_MINUTES;
+    return day.startOf("day").plus({ minutes: Math.max(0, minutes) });
+  }
   const monday = DateTime.fromISO(data.weekStart, { zone });
   const days = Array.from({ length: 7 }, (_, i) => monday.plus({ days: i }));
-  const { dayStartHour: from, dayEndHour: to } = data;
   const height = (to - from) * HOUR_PX;
 
   // Hours since local midnight of `day`, clamped to the visible range.
@@ -72,7 +132,39 @@ export function WeekView({ data }: { data: WeekViewData }) {
   const clock = (iso: string) => DateTime.fromISO(iso, { zone }).toFormat("h:mma").replace(":00", "").toLowerCase();
 
   return (
-    <div className="mt-6 overflow-x-auto rounded-2xl border border-line bg-card p-3">
+    <div className="mt-6 grid gap-4 lg:grid-cols-[14rem_1fr]">
+      <aside aria-label="Ready to schedule" className="rounded-2xl border border-line bg-card p-3 lg:self-start">
+        <h2 className="text-sm font-semibold">Ready to schedule</h2>
+        <p className="text-xs text-muted">Drag a Task onto a free slot.</p>
+        {data.readyTasks.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">Nothing Ready. Process something from your Inbox first.</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {data.readyTasks.map((t) => (
+              <li
+                key={t.id}
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(DRAG_TYPE, t.id);
+                  e.dataTransfer.effectAllowed = "move";
+                }}
+                className="cursor-grab rounded-lg border border-[#a9cbb7] bg-[#e3f0e8] px-2.5 py-1.5 text-sm active:cursor-grabbing"
+              >
+                <span className="block">{t.title}</span>
+                <span className="text-xs text-muted">{formatEstimate(t.estimateMinutes)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {message && (
+          <p role="alert" className="mt-3 text-sm text-red-700">
+            {message}
+          </p>
+        )}
+        {pending && <p className="mt-3 text-xs text-muted">Updating your calendar…</p>}
+      </aside>
+
+    <div className="overflow-x-auto rounded-2xl border border-line bg-card p-3">
       <div className="grid min-w-[760px] grid-cols-[3rem_repeat(7,1fr)] gap-1">
         <span />
         {days.map((d) => {
@@ -108,7 +200,27 @@ export function WeekView({ data }: { data: WeekViewData }) {
               aria-label={day.toFormat("cccc d LLLL")}
               className="relative overflow-hidden rounded-md border border-line bg-white"
               style={{ height }}
+              onDragOver={(e) => {
+                if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+                e.preventDefault();
+                const slot = slotAt(day, e);
+                setDropHint({ day: day.toISODate()!, hour: slot.hour + slot.minute / 60 });
+              }}
+              onDragLeave={() => setDropHint(null)}
+              onDrop={(e) => {
+                const taskId = e.dataTransfer.getData(DRAG_TYPE);
+                setDropHint(null);
+                if (!taskId) return;
+                e.preventDefault();
+                drop(taskId, slotAt(day, e));
+              }}
             >
+              {dropHint?.day === day.toISODate() && (
+                <div
+                  className="pointer-events-none absolute inset-x-0 z-20 border-t-2 border-accent"
+                  style={{ top: (dropHint.hour - from) * HOUR_PX }}
+                />
+              )}
               {Array.from({ length: to - from }, (_, i) => (
                 <div key={i} className="absolute inset-x-0 border-t border-line/60" style={{ top: i * HOUR_PX }} />
               ))}
@@ -149,10 +261,111 @@ export function WeekView({ data }: { data: WeekViewData }) {
                   </span>
                 </div>
               ))}
+              {data.blocks
+                .filter((b) => onDay(b, day))
+                .map((b) => {
+                  const s = hourOf(b.start, day);
+                  const en = hourOf(b.end, day);
+                  return (
+                    <div
+                      key={b.taskId}
+                      draggable
+                      data-scheduled
+                      aria-label={`${b.title}, ${clock(b.start)}–${clock(b.end)}`}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(DRAG_TYPE, b.taskId);
+                        e.dataTransfer.effectAllowed = "move";
+                      }}
+                      className="group absolute inset-x-1 z-10 cursor-grab overflow-hidden rounded-md border border-[#7fb397] bg-[#d3eadb] px-1.5 py-0.5 text-[11px] leading-tight text-[#1f4d36] shadow-sm"
+                      style={{ top: (s - from) * HOUR_PX + 1, height: Math.max(18, (en - s) * HOUR_PX - 2) }}
+                    >
+                      <span className="block truncate pr-4 font-medium">{b.title}</span>
+                      <span className="block truncate opacity-75">
+                        {clock(b.start)}–{clock(b.end)}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Unschedule ${b.title}`}
+                        title="Take it off the calendar"
+                        onClick={() =>
+                          startTransition(async () => {
+                            const r = await unscheduleTaskAction(b.taskId);
+                            if (!r.ok) setMessage(r.message ?? "Something went wrong.");
+                          })
+                        }
+                        className="absolute top-0.5 right-1 hidden text-sm leading-none group-hover:block focus:block"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  );
+                })}
             </div>
           );
         })}
       </div>
+    </div>
+
+      {refused && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 px-4">
+          <div role="dialog" aria-label="Can't place this" className="w-full max-w-md rounded-2xl border border-line bg-card p-5 shadow-xl">
+            <p className="text-lg font-medium">
+              Can&apos;t place this: {refused.reason.charAt(0).toLowerCase() + refused.reason.slice(1)}.
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              “{refused.title}” at {DateTime.fromISO(refused.start, { zone }).toFormat("cccc h:mma").replace(":00", "").replace("AM", "am").replace("PM", "pm")} falls inside a protected time.
+            </p>
+            {overriding ? (
+              <form
+                className="mt-4 space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!overrideReason.trim()) return;
+                  place(refused.taskId, DateTime.fromISO(refused.start, { zone }), overrideReason);
+                }}
+              >
+                <label className="block text-sm">
+                  <span className="font-medium">Why break this boundary?</span>
+                  <textarea
+                    autoFocus
+                    aria-label="Why break this boundary?"
+                    value={overrideReason}
+                    onChange={(e) => setOverrideReason(e.target.value)}
+                    className="mt-1 min-h-20 w-full rounded-lg border border-line bg-white px-3 py-2 outline-none focus:border-accent"
+                    placeholder="It'll show up in your weekly review."
+                  />
+                </label>
+                <div className="flex justify-end gap-3">
+                  <button type="button" className="text-sm text-muted hover:text-foreground" onClick={() => setRefused(null)}>
+                    Never mind
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!overrideReason.trim() || pending}
+                    className="rounded-lg bg-[#8a5a2b] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+                  >
+                    Place it anyway
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="mt-5 flex justify-end gap-3">
+                <button type="button" className="text-sm text-muted hover:text-foreground" onClick={() => setOverriding(true)}>
+                  Override
+                </button>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setRefused(null)}
+                  className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white"
+                >
+                  Find another time
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
