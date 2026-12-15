@@ -34,16 +34,16 @@ test("turn an Inbox item into a Ready Task", async ({ page }) => {
   await expect(steps(page)).toHaveCount(2);
 
   await page.getByLabel("Estimate").fill("45m");
-  await page.getByLabel("Due date").fill("2026-12-19");
+  await page.getByLabel("Due date").fill("2027-06-30");
   await page.getByRole("radio", { name: "hard" }).click();
   await page.getByRole("button", { name: "Mark Ready" }).click();
-  await expect(page.getByText("Ready. It can go on your calendar now.")).toBeVisible();
+  await expect(page.getByText(/^Ready, and it fits. Needs 1h 10m \(with buffer\) · Free before due date: /)).toBeVisible();
 
   await page.reload();
   await expect(page.getByText("Ready", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Done: Find her email")).toBeChecked();
   await expect(steps(page).nth(1)).toContainText("Send it");
-  await expect(page.getByLabel("Due date")).toHaveValue("2026-12-19");
+  await expect(page.getByLabel("Due date")).toHaveValue("2027-06-30");
   await expect(page.getByRole("radio", { name: "hard" })).toHaveAttribute("aria-checked", "true");
 
   await page.goto("/inbox");

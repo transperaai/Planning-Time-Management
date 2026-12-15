@@ -57,6 +57,13 @@
       "when": 1797335740487,
       "tag": "0007_capacity",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797336128915,
+      "tag": "0008_capacity_gate",
+      "breakpoints": true
     }
   ]
 }

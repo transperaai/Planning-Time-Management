@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deleteTask, saveTask, setTaskStatus, splitTask, TaskError, type TaskInput } from "@/lib/tasks";
+import { markReady, type GateDecision, type GateResult } from "@/lib/gate";
 import { requireWorkspace } from "@/lib/workspace";
 
 export type TaskActionResult = { ok: true } | { ok: false; message: string };
@@ -23,8 +24,12 @@ export async function saveTaskAction(id: string, input: TaskInput) {
   return run((ownerId) => saveTask(ownerId, id, input));
 }
 
-export async function markReadyAction(id: string, input: TaskInput) {
-  return run((ownerId) => saveTask(ownerId, id, input, "ready"));
+/** Marks a Task Ready, through the Capacity gate if it has a due date. */
+export async function markReadyAction(id: string, input: TaskInput, decision?: GateDecision): Promise<GateResult> {
+  const workspace = await requireWorkspace();
+  const result = await markReady(workspace, id, input, decision);
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
 }
 
 export async function splitTaskAction(id: string, parts: { title: string; estimateMinutes: number }[]) {
