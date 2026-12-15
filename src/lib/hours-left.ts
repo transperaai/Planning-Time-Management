@@ -4,6 +4,7 @@ import { planningWeekOf, weekCapacity, type WeekCapacity } from "@/planning-engi
 import { getBoundaries } from "./boundaries";
 import { calendarFor } from "./calendar";
 import { getCapacitySettings } from "./capacity";
+import { listProtectedBlocks } from "./protected";
 import { listScheduledBlocks } from "./schedule";
 import type { Workspace } from "./workspace";
 
@@ -24,6 +25,8 @@ export async function hoursLeft(workspace: Workspace, now = new Date()): Promise
       console.error("[capacity] listing busy time failed", error);
       calendarProblem = true;
     }
+    // Play and Faith blocks in work hours take that time too.
+    busy = [...busy, ...(await listProtectedBlocks(workspace.ownerId, week))];
     const scheduled = await listScheduledBlocks(workspace.ownerId, week);
     return weekCapacity({ boundaries, settings, weekOf, busy, scheduled, now });
   };

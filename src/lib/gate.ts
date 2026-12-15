@@ -16,6 +16,7 @@ import { getBoundaries } from "./boundaries";
 import { listBusyBetween } from "./calendar";
 import { getCapacitySettings } from "./capacity";
 import { getDb, schema } from "./db";
+import { listProtectedBlocks } from "./protected";
 import { cleanTitle } from "./inbox";
 import { unscheduleTask } from "./schedule";
 import { saveTask, setTaskStatus, TaskError, type TaskInput } from "./tasks";
@@ -50,8 +51,9 @@ export async function planningInputs(workspace: Workspace, until: string, skip: 
   const end = DateTime.fromISO(until, { zone }).plus({ days: 1 }).toJSDate();
 
   const db = await getDb();
-  const [busy, blocks, ready] = await Promise.all([
+  const [events, kept, blocks, ready] = await Promise.all([
     listBusyBetween(workspace, { start: now, end }, zone),
+    listProtectedBlocks(ownerId, { start: now, end }),
     db
       .select({ taskId: scheduledBlock.taskId, title: task.title, start: scheduledBlock.start, end: scheduledBlock.end })
       .from(scheduledBlock)
@@ -95,6 +97,8 @@ export async function planningInputs(workspace: Workspace, until: string, skip: 
       })),
   ];
 
+  // Play and Faith blocks in work hours aren't free for work.
+  const busy = [...events, ...kept];
   return { settings, zone, days: dailyCapacity({ boundaries, settings, busy, now, until }), commitments };
 }
 

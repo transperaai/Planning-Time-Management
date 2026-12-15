@@ -9,6 +9,8 @@ export type SyncNoticeItem = {
   kind: "removed" | "moved-into-wall";
   taskTitle: string;
   wallLabel: string | null;
+  /** False for Play and Faith blocks, which aren't Tasks. */
+  isTask: boolean;
   when: string;
   weekHref: string;
 };
@@ -26,8 +28,8 @@ function RemovedNotice({ notice }: { notice: SyncNoticeItem }) {
   return (
     <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3 text-sm">
       <p>
-        <span className="font-medium">Removed from calendar in Google:</span> {notice.taskTitle}. It&apos;s back in Ready
-        whenever you want to place it again.
+        <span className="font-medium">Removed from calendar in Google:</span> {notice.taskTitle}.{" "}
+        {notice.isTask ? "It's back in Ready whenever you want to place it again." : "Add it back on the Week if you still want it."}
       </p>
       <button
         type="button"

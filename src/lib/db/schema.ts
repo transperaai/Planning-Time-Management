@@ -251,6 +251,9 @@ export const capacitySettings = pgTable("capacity_settings", {
   weeklyBufferPercent: integer("weekly_buffer_percent").notNull().default(10),
   /** How many Outcomes can be active at once. */
   maxActiveOutcomes: integer("max_active_outcomes").notNull().default(3),
+  /** Weekly minimums, in minutes. */
+  playMinimumMinutes: integer("play_minimum_minutes").notNull().default(180),
+  faithMinimumMinutes: integer("faith_minimum_minutes").notNull().default(90),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -272,4 +275,22 @@ export const capacityDecision = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("capacity_decision_owner_idx").on(t.ownerId, t.createdAt)],
+);
+
+export const protectedKind = ["play", "faith"] as const;
+
+/** A Play or "Time with Jesus" block on the Planned calendar. A Wall for work. */
+export const protectedBlock = pgTable(
+  "protected_block",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    kind: text("kind", { enum: protectedKind }).notNull(),
+    start: timestamp("start", { withTimezone: true }).notNull(),
+    end: timestamp("end", { withTimezone: true }).notNull(),
+    calendarEventId: text("calendar_event_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("protected_block_owner_start_idx").on(t.ownerId, t.start)],
 );
