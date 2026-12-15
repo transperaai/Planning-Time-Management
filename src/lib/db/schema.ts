@@ -1,4 +1,5 @@
-import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, check, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 // ── Better Auth tables ──────────────────────────────────────────────────────
 
@@ -82,4 +83,43 @@ export const task = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("task_owner_status_idx").on(t.ownerId, t.status, t.createdAt)],
+);
+
+export const outcomeStatus = ["active", "someday"] as const;
+
+export const outcome = pgTable(
+  "outcome",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    title: text("title").notNull(),
+    why: text("why").notNull().default(""),
+    status: text("status", { enum: outcomeStatus }).notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("outcome_owner_idx").on(t.ownerId, t.createdAt)],
+);
+
+export const projectStatus = ["active", "someday", "done"] as const;
+
+export const project = pgTable(
+  "project",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    title: text("title").notNull(),
+    why: text("why").notNull().default(""),
+    /** Set when the Project serves an Outcome. */
+    outcomeId: text("outcome_id").references(() => outcome.id, { onDelete: "restrict" }),
+    /** Set when the Project serves no Outcome. Exactly one of outcomeId / lifeAdmin. */
+    lifeAdmin: boolean("life_admin").notNull().default(false),
+    status: text("status", { enum: projectStatus }).notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("project_owner_idx").on(t.ownerId, t.createdAt),
+    check("project_outcome_xor_life_admin", sql`(${t.outcomeId} is not null) <> ${t.lifeAdmin}`),
+  ],
 );

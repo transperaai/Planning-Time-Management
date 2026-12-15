@@ -1,10 +1,13 @@
 import { DateTime } from "luxon";
 import { calendarGatewayFor } from "@/calendar-gateway";
-import { DEMO_TIME_ZONE, demoCalendarEvents, demoOutcomes, demoTasks } from "@/demo/seed";
+import Link from "next/link";
+import { DEMO_TIME_ZONE, demoCalendarEvents, demoTasks } from "@/demo/seed";
+import { getPlan } from "@/lib/plan";
 import { planningWeekOf } from "@/planning-engine";
 
-export async function DemoWeek() {
+export async function DemoWeek({ ownerId }: { ownerId: string }) {
   const now = new Date();
+  const { outcomes } = await getPlan(ownerId);
   const gateway = calendarGatewayFor({ demo: true, demoEvents: demoCalendarEvents(now) });
   const week = planningWeekOf(now, DEMO_TIME_ZONE);
   const events = await gateway.listBusy(week);
@@ -14,15 +17,20 @@ export async function DemoWeek() {
   return (
     <div className="mt-8 grid gap-6 md:grid-cols-2">
       <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="font-semibold">Outcomes</h2>
+        <h2 className="flex justify-between font-semibold">
+          Outcomes
+          <Link href="/plan" className="text-sm font-normal text-accent hover:underline">
+            Open Plan
+          </Link>
+        </h2>
         <ul className="mt-3 space-y-4">
-          {demoOutcomes.map((o) => (
+          {outcomes.map((o) => (
             <li key={o.title}>
               <p className="font-medium">{o.title}</p>
               <p className="text-sm text-muted italic">{o.why}</p>
               <ul className="mt-1 list-disc pl-5 text-sm">
                 {o.projects.map((p) => (
-                  <li key={p}>{p}</li>
+                  <li key={p.id}>{p.title}</li>
                 ))}
               </ul>
             </li>

@@ -25,6 +25,8 @@ export const demoOutcomes: DemoOutcome[] = [
   },
 ];
 
+export const demoLifeAdminProjects = ["Do my tax return", "Household admin"];
+
 export const demoTasks: DemoTask[] = [
   { title: "Email Sarah about the workshop", project: "Set up a client pipeline", estimateMinutes: 45, status: "Ready" },
   { title: "List ten warm leads", project: "Set up a client pipeline", estimateMinutes: 60, status: "Ready" },
