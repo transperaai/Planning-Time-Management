@@ -38,14 +38,15 @@ export type GateResult =
 
 type Draft = { estimateMinutes: number; dueDate: string; dueKind: "hard" | "soft" };
 
-/** The Capacity gate for one Task, as if it were Ready with this draft. `excluding` pretends those Tasks were dropped. */
-export async function gateFor(workspace: Workspace, taskId: string, draft: Draft, excluding: string[] = [], now = new Date()): Promise<Gate> {
+/**
+ * Everything the gate and Quotes need: plannable minutes per day from now to
+ * `until`, and work already promised. `skip` leaves Tasks out (the one being
+ * checked, or ones pretend-dropped).
+ */
+export async function planningInputs(workspace: Workspace, until: string, skip: Set<string> = new Set(), now = new Date()) {
   const { ownerId } = workspace;
   const [boundaries, settings] = await Promise.all([getBoundaries(ownerId), getCapacitySettings(ownerId)]);
   const zone = boundaries.timeZone;
-  const today = DateTime.fromJSDate(now, { zone }).toISODate()!;
-  const from = draft.dueDate > today ? draft.dueDate : today;
-  const until = DateTime.fromISO(from, { zone }).plus({ weeks: PUSH_HORIZON_WEEKS }).toISODate()!;
   const end = DateTime.fromISO(until, { zone }).plus({ days: 1 }).toJSDate();
 
   const db = await getDb();
@@ -70,7 +71,6 @@ export async function gateFor(workspace: Workspace, taskId: string, draft: Draft
       ),
   ]);
 
-  const skip = new Set([taskId, ...excluding]);
   const commitments: Commitment[] = [
     ...blocks
       .filter((b) => !skip.has(b.taskId))
@@ -95,11 +95,21 @@ export async function gateFor(workspace: Workspace, taskId: string, draft: Draft
       })),
   ];
 
+  return { settings, zone, days: dailyCapacity({ boundaries, settings, busy, now, until }), commitments };
+}
+
+/** The Capacity gate for one Task, as if it were Ready with this draft. `excluding` pretends those Tasks were dropped. */
+export async function gateFor(workspace: Workspace, taskId: string, draft: Draft, excluding: string[] = [], now = new Date()): Promise<Gate> {
+  const zone = (await getBoundaries(workspace.ownerId)).timeZone;
+  const today = DateTime.fromJSDate(now, { zone }).toISODate()!;
+  const from = draft.dueDate > today ? draft.dueDate : today;
+  const until = DateTime.fromISO(from, { zone }).plus({ weeks: PUSH_HORIZON_WEEKS }).toISODate()!;
+  const { settings, days, commitments } = await planningInputs(workspace, until, new Set([taskId, ...excluding]), now);
   return capacityGate({
     needMinutes: bufferedMinutes(draft.estimateMinutes, settings.bufferPercent),
     dueDate: draft.dueDate,
     dueKind: draft.dueKind,
-    days: dailyCapacity({ boundaries, settings, busy, now, until }),
+    days,
     commitments,
   });
 }
