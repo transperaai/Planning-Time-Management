@@ -59,3 +59,11 @@ export function suggestSplit(title: string, estimateMinutes: number): { title: s
     return { title: `${title} (part ${i + 1})`, estimateMinutes: minutes };
   });
 }
+
+/** "Est 1h · Actual 1h 40m", or just the Estimate when no actual was given. */
+export function formatEstimateVsActual(estimateMinutes: number | null, actualMinutes: number | null): string {
+  const parts: string[] = [];
+  if (estimateMinutes) parts.push(`Est ${formatEstimate(estimateMinutes)}`);
+  if (actualMinutes) parts.push(`Actual ${formatEstimate(actualMinutes)}`);
+  return parts.join(" · ");
+}

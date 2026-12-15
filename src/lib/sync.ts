@@ -37,7 +37,7 @@ export async function syncPlanned(workspace: Workspace): Promise<SyncSummary> {
 
   const db = await getDb();
   const blocks = await db
-    .select({ block: scheduledBlock, title: task.title })
+    .select({ block: scheduledBlock, title: task.title, status: task.status })
     .from(scheduledBlock)
     .innerJoin(task, eq(task.id, scheduledBlock.taskId))
     .where(eq(scheduledBlock.ownerId, ownerId));
@@ -74,6 +74,14 @@ export async function syncPlanned(workspace: Workspace): Promise<SyncSummary> {
     if (!found) continue; // Not one of ours, or already handled.
     const { block, title } = found;
 
+    if (found.status === "done") {
+      // A done Task's block is only a record now: follow Google quietly.
+      if (change.kind === "deleted") await db.delete(scheduledBlock).where(eq(scheduledBlock.id, block.id));
+      else await db.update(scheduledBlock).set({ start: change.start, end: change.end, updatedAt: now }).where(eq(scheduledBlock.id, block.id));
+      byEvent.delete(change.eventId);
+      continue;
+    }
+
     if (change.kind === "deleted") {
       await db.transaction(async (tx) => {
         await tx.delete(scheduledBlock).where(eq(scheduledBlock.id, block.id));
@@ -109,7 +117,7 @@ export async function syncPlanned(workspace: Workspace): Promise<SyncSummary> {
         });
       }
     });
-    byEvent.set(change.eventId, { block: { ...block, start: change.start, end: change.end }, title });
+    byEvent.set(change.eventId, { ...found, block: { ...block, start: change.start, end: change.end } });
     summary.moved++;
     if (!placement.allowed) summary.intoWalls++;
   }

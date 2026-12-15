@@ -139,6 +139,9 @@ export const task = pgTable(
     /** Local calendar date, YYYY-MM-DD. */
     dueDate: date("due_date", { mode: "string" }),
     dueKind: text("due_kind", { enum: dueKind }).notNull().default("soft"),
+    /** How long it really took, entered when ticked done. Null if skipped. */
+    actualMinutes: integer("actual_minutes"),
+    doneAt: timestamp("done_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

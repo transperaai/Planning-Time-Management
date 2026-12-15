@@ -20,10 +20,11 @@ export type TaskDetail = {
   estimateMinutes: number | null;
   dueDate: string | null;
   dueKind: "hard" | "soft";
+  actualMinutes: number | null;
   steps: { id: string; text: string; done: boolean }[];
 };
-export type TaskInput = Omit<TaskDetail, "id" | "status" | "steps"> & { steps: StepInput[] };
-export type TaskSummary = Pick<TaskDetail, "id" | "title" | "status" | "projectId" | "estimateMinutes" | "dueDate" | "dueKind">;
+export type TaskInput = Omit<TaskDetail, "id" | "status" | "steps" | "actualMinutes"> & { steps: StepInput[] };
+export type TaskSummary = Pick<TaskDetail, "id" | "title" | "status" | "projectId" | "estimateMinutes" | "dueDate" | "dueKind" | "actualMinutes">;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -45,6 +46,7 @@ export async function getTask(ownerId: string, id: string): Promise<TaskDetail |
     estimateMinutes: row.estimateMinutes,
     dueDate: row.dueDate,
     dueKind: row.dueKind,
+    actualMinutes: row.actualMinutes,
     steps,
   };
 }
@@ -60,6 +62,7 @@ export async function listTasks(ownerId: string, statuses: TaskStatus[]): Promis
       estimateMinutes: task.estimateMinutes,
       dueDate: task.dueDate,
       dueKind: task.dueKind,
+      actualMinutes: task.actualMinutes,
     })
     .from(task)
     .leftJoin(project, eq(project.id, task.projectId))
@@ -179,4 +182,39 @@ export async function splitTask(
       })),
     );
   });
+}
+
+/** The most an actual can be: a long day, to catch typos like "100h". */
+const MAX_ACTUAL_MINUTES = 24 * 60;
+
+/**
+ * Ticks a Task done, with how long it really took (or null to skip). Its
+ * calendar block stays, as a record of the past. Ticking again updates the actual.
+ */
+export async function markDone(ownerId: string, id: string, actualMinutes: number | null): Promise<void> {
+  if (actualMinutes !== null && !(Number.isInteger(actualMinutes) && actualMinutes > 0 && actualMinutes <= MAX_ACTUAL_MINUTES)) {
+    throw new TaskError("That doesn't look like a length of time. Try 1h40 or 95m, or skip it.");
+  }
+  const db = await getDb();
+  const [row] = await db.select({ doneAt: task.doneAt }).from(task).where(and(eq(task.id, id), eq(task.ownerId, ownerId)));
+  if (!row) throw new TaskError("That Task doesn't exist any more.");
+  await db
+    .update(task)
+    .set({ status: "done", actualMinutes, doneAt: row.doneAt ?? new Date(), updatedAt: new Date() })
+    .where(eq(task.id, id));
+}
+
+/** Un-ticks a done Task: back to Scheduled if it still has a block, otherwise Ready. */
+export async function reopenTask(ownerId: string, id: string): Promise<void> {
+  const db = await getDb();
+  const [row] = await db
+    .select({ blockId: schema.scheduledBlock.id })
+    .from(task)
+    .leftJoin(schema.scheduledBlock, eq(schema.scheduledBlock.taskId, task.id))
+    .where(and(eq(task.id, id), eq(task.ownerId, ownerId), eq(task.status, "done")));
+  if (!row) return;
+  await db
+    .update(task)
+    .set({ status: row.blockId ? "scheduled" : "ready", actualMinutes: null, doneAt: null, updatedAt: new Date() })
+    .where(eq(task.id, id));
 }

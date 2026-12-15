@@ -2,12 +2,14 @@
 
 import { DateTime } from "luxon";
 import { useState, useTransition } from "react";
+import { DonePrompt } from "./done-prompt";
 import { addProtectedAction, moveProtectedAction, placeTaskAction, removeProtectedAction, unscheduleTaskAction } from "@/app/week/actions";
 import {
   bufferedMinutes,
   checkPlacement,
   formatBufferedEstimate,
   formatEstimate,
+  formatEstimateVsActual,
   PROTECTED_BLOCK_MINUTES,
   PROTECTED_LABEL,
   type BoundariesTemplate,
@@ -23,7 +25,7 @@ export type WeekViewData = {
   dayEndHour: number;
   walls: { start: string; end: string; kind: WallKind; label: string }[];
   events: { id: string; title: string; calendarName: string; start: string; end: string }[];
-  blocks: { taskId: string; title: string; start: string; end: string; estimateMinutes: number }[];
+  blocks: { taskId: string; title: string; start: string; end: string; estimateMinutes: number; done: boolean; actualMinutes: number | null }[];
   readyTasks: { id: string; title: string; estimateMinutes: number }[];
   boundaries: BoundariesTemplate;
   /** Ready Tasks are booked at their Estimate padded by this (150 = 1.5×). */
@@ -92,6 +94,7 @@ export function WeekView({ data }: { data: WeekViewData }) {
   const [dropHint, setDropHint] = useState<{ day: string; hour: number } | null>(null);
   const [givingUp, setGivingUp] = useState<{ id: string; kind: ProtectedKind; when: string } | null>(null);
   const [giveUpReason, setGiveUpReason] = useState("");
+  const [ticking, setTicking] = useState<{ taskId: string; title: string; estimateMinutes: number } | null>(null);
   const [pending, startTransition] = useTransition();
 
   const lengthOf = (taskId: string) => {
@@ -381,6 +384,22 @@ export function WeekView({ data }: { data: WeekViewData }) {
                 .map((b) => {
                   const s = hourOf(b.start, day);
                   const en = hourOf(b.end, day);
+                  if (b.done) {
+                    return (
+                      <div
+                        key={b.taskId}
+                        data-scheduled
+                        data-done
+                        aria-label={`${b.title}, ${clock(b.start)}–${clock(b.end)}, done`}
+                        title={`Done · ${formatEstimateVsActual(b.estimateMinutes, b.actualMinutes)}`}
+                        className="absolute inset-x-1 z-10 overflow-hidden rounded-md border border-[#b9d3c2] bg-[#eef5f0] px-1.5 py-0.5 text-[11px] leading-tight text-[#4f6f5c]"
+                        style={{ top: (s - from) * HOUR_PX + 1, height: Math.max(18, (en - s) * HOUR_PX - 2) }}
+                      >
+                        <span className="block truncate font-medium line-through decoration-[#4f6f5c]/40">✓ {b.title}</span>
+                        <span className="block truncate opacity-75">{formatEstimateVsActual(b.estimateMinutes, b.actualMinutes)}</span>
+                      </div>
+                    );
+                  }
                   return (
                     <div
                       key={b.taskId}
@@ -394,24 +413,35 @@ export function WeekView({ data }: { data: WeekViewData }) {
                       className="group absolute inset-x-1 z-10 cursor-grab overflow-hidden rounded-md border border-[#7fb397] bg-[#d3eadb] px-1.5 py-0.5 text-[11px] leading-tight text-[#1f4d36] shadow-sm"
                       style={{ top: (s - from) * HOUR_PX + 1, height: Math.max(18, (en - s) * HOUR_PX - 2) }}
                     >
-                      <span className="block truncate pr-4 font-medium">{b.title}</span>
+                      <span className="block truncate pr-8 font-medium">{b.title}</span>
                       <span className="block truncate opacity-75">
                         {clock(b.start)}–{clock(b.end)}
                       </span>
-                      <button
-                        type="button"
-                        aria-label={`Unschedule ${b.title}`}
-                        title="Take it off the calendar"
-                        onClick={() =>
-                          startTransition(async () => {
-                            const r = await unscheduleTaskAction(b.taskId);
-                            if (!r.ok) setMessage(r.message ?? "Something went wrong.");
-                          })
-                        }
-                        className="absolute top-0.5 right-1 hidden text-sm leading-none group-hover:block focus:block"
-                      >
-                        ×
-                      </button>
+                      <span className="absolute top-0.5 right-1 hidden gap-1.5 group-hover:flex group-focus-within:flex">
+                        <button
+                          type="button"
+                          aria-label={`Mark ${b.title} done`}
+                          title="Done"
+                          onClick={() => setTicking({ taskId: b.taskId, title: b.title, estimateMinutes: b.estimateMinutes })}
+                          className="text-sm leading-none"
+                        >
+                          ✓
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Unschedule ${b.title}`}
+                          title="Take it off the calendar"
+                          onClick={() =>
+                            startTransition(async () => {
+                              const r = await unscheduleTaskAction(b.taskId);
+                              if (!r.ok) setMessage(r.message ?? "Something went wrong.");
+                            })
+                          }
+                          className="text-sm leading-none"
+                        >
+                          ×
+                        </button>
+                      </span>
                     </div>
                   );
                 })}
@@ -421,6 +451,9 @@ export function WeekView({ data }: { data: WeekViewData }) {
       </div>
     </div>
 
+      {ticking && (
+        <DonePrompt taskId={ticking.taskId} title={ticking.title} estimateMinutes={ticking.estimateMinutes} onClose={() => setTicking(null)} />
+      )}
       {givingUp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 px-4">
           <form
