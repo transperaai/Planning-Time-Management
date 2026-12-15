@@ -23,7 +23,7 @@ test("drag a Ready Task onto Thursday 2pm", async ({ page }) => {
   const task = panel(page).getByRole("listitem").filter({ hasText: "List ten warm leads" });
   await dragTo(page, task, /^Thursday/, 14);
 
-  const block = day(page, /^Thursday/).getByLabel("List ten warm leads, 2pm–3pm");
+  const block = day(page, /^Thursday/).getByLabel("List ten warm leads, 2pm–3:30pm");
   await expect(block).toBeVisible();
   await expect(panel(page)).not.toContainText("List ten warm leads");
 
@@ -49,7 +49,7 @@ test("dropping into Thursday 6pm is refused with the boundary, and Override need
   await dialog.getByLabel("Why break this boundary?").fill("Client deadline moved up");
   await placeAnyway.click();
   await expect(dialog).toBeHidden();
-  await expect(day(page, /^Thursday/).getByLabel("Fix invoice template, 6pm–6:30pm")).toBeVisible();
+  await expect(day(page, /^Thursday/).getByLabel("Fix invoice template, 6pm–6:45pm")).toBeVisible();
 });
 
 test("a weekend drop is refused too", async ({ page }) => {
@@ -61,15 +61,15 @@ test("a weekend drop is refused too", async ({ page }) => {
 test("move a scheduled Task, then unschedule it back to Ready", async ({ page }) => {
   await openWeek(page);
   await dragTo(page, panel(page).getByRole("listitem").filter({ hasText: "Draft new homepage copy" }), /^Wednesday/, 10);
-  const block = day(page, /^Wednesday/).getByLabel("Draft new homepage copy, 10am–12pm");
+  const block = day(page, /^Wednesday/).getByLabel("Draft new homepage copy, 10am–1pm");
   await expect(block).toBeVisible();
 
   await dragTo(page, block, /^Friday/, 13);
-  await expect(day(page, /^Friday/).getByLabel("Draft new homepage copy, 1pm–3pm")).toBeVisible();
+  await expect(day(page, /^Friday/).getByLabel("Draft new homepage copy, 1pm–4pm")).toBeVisible();
   await expect(day(page, /^Wednesday/).getByLabel(/Draft new homepage copy/)).toHaveCount(0);
 
   await page.reload();
-  const moved = day(page, /^Friday/).getByLabel("Draft new homepage copy, 1pm–3pm");
+  const moved = day(page, /^Friday/).getByLabel("Draft new homepage copy, 1pm–4pm");
   await moved.hover();
   await moved.getByRole("button", { name: "Unschedule Draft new homepage copy" }).click();
   await expect(day(page, /^Friday/).getByLabel(/Draft new homepage copy/)).toHaveCount(0);

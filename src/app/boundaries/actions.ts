@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { saveBoundaries } from "@/lib/boundaries";
 import { requireWorkspace } from "@/lib/workspace";
-import type { BoundariesTemplate, IsoWeekday } from "@/planning-engine";
+import type { BoundariesTemplate, CapacitySettings, IsoWeekday } from "@/planning-engine";
+import { saveCapacitySettings } from "@/lib/capacity";
 
 export type SaveBoundariesResult = { ok: true } | { ok: false; problems: string[] };
 
@@ -21,6 +22,19 @@ export async function saveBoundariesAction(
     workDays: input.workDays.filter((d): d is IsoWeekday => Number.isInteger(d) && d >= 1 && d <= 7),
   };
   const problems = await saveBoundaries(ownerId, template);
+  if (problems.length) return { ok: false, problems };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function saveCapacityAction(input: CapacitySettings): Promise<SaveBoundariesResult> {
+  const { ownerId } = await requireWorkspace();
+  const settings: CapacitySettings = {
+    bufferPercent: Math.round(Number(input.bufferPercent)),
+    focusMinutesPerDay: Math.round(Number(input.focusMinutesPerDay)),
+    weeklyBufferPercent: Math.round(Number(input.weeklyBufferPercent)),
+  };
+  const problems = await saveCapacitySettings(ownerId, settings);
   if (problems.length) return { ok: false, problems };
   revalidatePath("/", "layout");
   return { ok: true };

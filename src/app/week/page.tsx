@@ -7,10 +7,12 @@ import { WeekView, type WeekViewData } from "@/components/week-view";
 import type { BusyBlock } from "@/calendar-gateway";
 import { getBoundaries } from "@/lib/boundaries";
 import { calendarFor } from "@/lib/calendar";
+import { getCapacitySettings } from "@/lib/capacity";
+import { hoursLeft } from "@/lib/hours-left";
 import { listScheduledBlocks } from "@/lib/schedule";
 import { listTasks } from "@/lib/tasks";
 import { openWorkspace } from "@/lib/open-workspace";
-import { planningWeekOf, wallsForWeek } from "@/planning-engine";
+import { formatHours, planningWeekOf, wallsForWeek, type WeekCapacity } from "@/planning-engine";
 
 export const metadata: Metadata = { title: "Week · Planner" };
 
@@ -37,9 +39,11 @@ export default async function WeekPage({ searchParams }: PageProps<"/week">) {
     calendarProblem = true;
   }
 
-  const [blocks, ready] = await Promise.all([
+  const [blocks, ready, capacity, left] = await Promise.all([
     listScheduledBlocks(workspace.ownerId, week),
     listTasks(workspace.ownerId, ["ready"]),
+    getCapacitySettings(workspace.ownerId),
+    hoursLeft(workspace),
   ]);
 
   // Show wake to bedtime, stretched to fit any event or block outside it.
@@ -64,6 +68,7 @@ export default async function WeekPage({ searchParams }: PageProps<"/week">) {
       .filter((t) => t.estimateMinutes)
       .map((t) => ({ id: t.id, title: t.title, estimateMinutes: t.estimateMinutes! })),
     boundaries,
+    bufferPercent: capacity.bufferPercent,
   };
 
   const isThisWeek = monday.hasSame(now, "week");
@@ -96,6 +101,7 @@ export default async function WeekPage({ searchParams }: PageProps<"/week">) {
         {workspace.demo ? "Events from the pretend calendar." : "Events from all your Google calendars."} Shaded time is protected;
         hover it to see why. Drag Ready Tasks onto the week; they appear on your Planned calendar.
       </p>
+      <HoursLeftBar thisWeek={left.thisWeek} nextWeek={left.nextWeek} />
       {calendarProblem && (
         <p role="alert" className="mt-3 rounded-lg bg-[#fff4d6] px-3 py-2 text-sm">
           Couldn&apos;t reach Google Calendar just now, so your events aren&apos;t shown. Your Boundaries still are.
@@ -111,5 +117,25 @@ export default async function WeekPage({ searchParams }: PageProps<"/week">) {
         />
       )}
     </AppShell>
+  );
+}
+
+function HoursLeftBar({ thisWeek, nextWeek }: { thisWeek: WeekCapacity; nextWeek: WeekCapacity }) {
+  const say = (c: WeekCapacity) =>
+    c.leftMinutes >= 0 ? `${formatHours(c.leftMinutes)} left` : `full (${formatHours(c.leftMinutes)} over)`;
+  const detail = (c: WeekCapacity) =>
+    `${formatHours(c.focusMinutes)} of Focus time, less ${formatHours(c.scheduledMinutes)} scheduled and ${formatHours(c.weeklyBufferMinutes)} held back for overruns`;
+  return (
+    <section aria-label="Hours left" className="mt-4 flex flex-wrap gap-x-6 gap-y-1 rounded-xl border border-line bg-card px-4 py-2.5 text-sm">
+      <p title={detail(thisWeek)}>
+        <span className="font-medium">This week:</span> {say(thisWeek)}
+      </p>
+      <p title={detail(nextWeek)} className="text-muted">
+        <span className="font-medium text-foreground">Next week:</span> {say(nextWeek)}
+      </p>
+      <Link href="/boundaries#capacity" className="ml-auto text-accent hover:underline">
+        Buffer and Focus hours
+      </Link>
+    </section>
   );
 }

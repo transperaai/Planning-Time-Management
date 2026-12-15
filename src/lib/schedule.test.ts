@@ -10,6 +10,7 @@ const { addToInbox } = await import("./inbox");
 const { createProject } = await import("./plan");
 const { saveTask } = await import("./tasks");
 const { placeTask, unscheduleTask } = await import("./schedule");
+const { saveCapacitySettings } = await import("./capacity");
 
 const ownerId = "demo:schedule-test";
 const workspace = { ownerId, demo: true, viewer: { user: null, demo: { workspaceId: "schedule-test" } } };
@@ -32,7 +33,7 @@ describe("placing Tasks on the calendar", () => {
     expect(await placeTask(workspace, { taskId: id, start: at("2026-12-17T14:00:00") })).toEqual({ ok: true });
     const db = await getDb();
     const [block] = await db.select().from(schema.scheduledBlock).where(eq(schema.scheduledBlock.taskId, id));
-    expect(block.end.getTime() - block.start.getTime()).toBe(45 * 60_000);
+    expect(block.end.getTime() - block.start.getTime()).toBe(70 * 60_000); // 45m Estimate × 1.5 Buffer, rounded up to 5m
     const [task] = await db.select().from(schema.task).where(eq(schema.task.id, id));
     expect(task.status).toBe("scheduled");
   });
@@ -64,5 +65,25 @@ describe("placing Tasks on the calendar", () => {
   it("won't schedule a Task that isn't Ready", async () => {
     const { id } = await addToInbox(ownerId, "Just an idea");
     expect(await placeTask(workspace, { taskId: id, start: at("2026-12-17T14:00:00") })).toMatchObject({ ok: false });
+  });
+
+  it("books new blocks with the current Buffer, and a move keeps a block's length", async () => {
+    const id = await readyTask("Plan the workshop", 60);
+    const db = await getDb();
+    const length = async () => {
+      const [b] = await db.select().from(schema.scheduledBlock).where(eq(schema.scheduledBlock.taskId, id));
+      return (b.end.getTime() - b.start.getTime()) / 60_000;
+    };
+    await placeTask(workspace, { taskId: id, start: at("2026-12-15T10:00:00") });
+    expect(await length()).toBe(90);
+
+    expect(await saveCapacitySettings(ownerId, { bufferPercent: 200, focusMinutesPerDay: 300, weeklyBufferPercent: 10 })).toEqual([]);
+    await placeTask(workspace, { taskId: id, start: at("2026-12-15T13:00:00") });
+    expect(await length()).toBe(90);
+
+    await unscheduleTask(workspace, id);
+    await placeTask(workspace, { taskId: id, start: at("2026-12-15T13:00:00") });
+    expect(await length()).toBe(120);
+    expect(await saveCapacitySettings(ownerId, { bufferPercent: 90, focusMinutesPerDay: 300, weeklyBufferPercent: 10 })).toHaveLength(1);
   });
 });

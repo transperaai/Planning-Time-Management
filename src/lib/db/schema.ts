@@ -242,3 +242,12 @@ export const syncNotice = pgTable(
   },
   (t) => [index("sync_notice_owner_idx").on(t.ownerId, t.resolvedAt)],
 );
+
+/** Buffer, Focus hours and weekly buffer. See planning-engine/capacity. */
+export const capacitySettings = pgTable("capacity_settings", {
+  ownerId: text("owner_id").primaryKey(),
+  bufferPercent: integer("buffer_percent").notNull().default(150),
+  focusMinutesPerDay: integer("focus_minutes_per_day").notNull().default(300),
+  weeklyBufferPercent: integer("weekly_buffer_percent").notNull().default(10),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -27,3 +27,16 @@ export {
   type ReadyProblem,
 } from "./tasks";
 export { checkPlacement, type OverrideKind, type Placement } from "./placement";
+export {
+  BUFFER_LIMITS,
+  DEFAULT_CAPACITY,
+  FOCUS_LIMITS,
+  WEEKLY_BUFFER_LIMITS,
+  bufferedMinutes,
+  capacityProblems,
+  formatBufferedEstimate,
+  formatHours,
+  weekCapacity,
+  type CapacitySettings,
+  type WeekCapacity,
+} from "./capacity";

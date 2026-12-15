@@ -3,7 +3,7 @@
 import { DateTime } from "luxon";
 import { useState, useTransition } from "react";
 import { placeTaskAction, unscheduleTaskAction } from "@/app/week/actions";
-import { checkPlacement, formatEstimate, type BoundariesTemplate, type WallKind } from "@/planning-engine";
+import { bufferedMinutes, checkPlacement, formatBufferedEstimate, type BoundariesTemplate, type WallKind } from "@/planning-engine";
 
 export type WeekViewData = {
   timeZone: string;
@@ -16,6 +16,8 @@ export type WeekViewData = {
   blocks: { taskId: string; title: string; start: string; end: string; estimateMinutes: number }[];
   readyTasks: { id: string; title: string; estimateMinutes: number }[];
   boundaries: BoundariesTemplate;
+  /** Ready Tasks are booked at their Estimate padded by this (150 = 1.5×). */
+  bufferPercent: number;
 };
 
 type Pending = { taskId: string; title: string; start: string; reason: string };
@@ -71,10 +73,12 @@ export function WeekView({ data }: { data: WeekViewData }) {
   const [dropHint, setDropHint] = useState<{ day: string; hour: number } | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const lengthOf = (taskId: string) =>
-    data.readyTasks.find((t) => t.id === taskId)?.estimateMinutes ??
-    data.blocks.find((b) => b.taskId === taskId)?.estimateMinutes ??
-    0;
+  const lengthOf = (taskId: string) => {
+    const ready = data.readyTasks.find((t) => t.id === taskId);
+    if (ready) return bufferedMinutes(ready.estimateMinutes, data.bufferPercent);
+    const block = data.blocks.find((b) => b.taskId === taskId);
+    return block ? (Date.parse(block.end) - Date.parse(block.start)) / 60_000 : 0;
+  };
   const titleOf = (taskId: string) =>
     data.readyTasks.find((t) => t.id === taskId)?.title ?? data.blocks.find((b) => b.taskId === taskId)?.title ?? "";
 
@@ -151,7 +155,7 @@ export function WeekView({ data }: { data: WeekViewData }) {
                 className="cursor-grab rounded-lg border border-[#a9cbb7] bg-[#e3f0e8] px-2.5 py-1.5 text-sm active:cursor-grabbing"
               >
                 <span className="block">{t.title}</span>
-                <span className="text-xs text-muted">{formatEstimate(t.estimateMinutes)}</span>
+                <span className="text-xs text-muted">{formatBufferedEstimate(t.estimateMinutes, data.bufferPercent)}</span>
               </li>
             ))}
           </ul>
