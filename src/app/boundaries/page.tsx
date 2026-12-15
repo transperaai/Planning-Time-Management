@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { AppShell } from "@/components/app-shell";
+import { BoundariesEditor } from "@/components/boundaries-editor";
+import { getBoundaries } from "@/lib/boundaries";
+import { requireWorkspace } from "@/lib/workspace";
+
+export const metadata: Metadata = { title: "Boundaries · Planner" };
+
+export default async function BoundariesPage() {
+  const workspace = await requireWorkspace();
+  const template = await getBoundaries(workspace.ownerId);
+  return (
+    <AppShell workspace={workspace}>
+      <h1 className="text-3xl font-semibold tracking-tight">Boundaries</h1>
+      <p className="mt-1 text-muted">
+        The shape of your week. Work only gets planned in the green; everything else is protected.
+      </p>
+      <BoundariesEditor saved={template} previewAt={new Date().toISOString()} />
+    </AppShell>
+  );
+}

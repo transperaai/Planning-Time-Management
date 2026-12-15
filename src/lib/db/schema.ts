@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 // ── Better Auth tables ──────────────────────────────────────────────────────
 
@@ -123,3 +123,16 @@ export const project = pgTable(
     check("project_outcome_xor_life_admin", sql`(${t.outcomeId} is not null) <> ${t.lifeAdmin}`),
   ],
 );
+
+/** One Boundaries template per owner. Times are local "HH:MM"; work days are ISO weekdays. */
+export const boundaries = pgTable("boundaries", {
+  ownerId: text("owner_id").primaryKey(),
+  timeZone: text("time_zone").notNull(),
+  wake: text("wake").notNull(),
+  workStart: text("work_start").notNull(),
+  workEnd: text("work_end").notNull(),
+  screensOff: text("screens_off").notNull(),
+  sleep: text("sleep").notNull(),
+  workDays: integer("work_days").array().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -1,0 +1,27 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { saveBoundaries } from "@/lib/boundaries";
+import { requireWorkspace } from "@/lib/workspace";
+import type { BoundariesTemplate, IsoWeekday } from "@/planning-engine";
+
+export type SaveBoundariesResult = { ok: true } | { ok: false; problems: string[] };
+
+export async function saveBoundariesAction(
+  input: Omit<BoundariesTemplate, "timeZone">,
+): Promise<SaveBoundariesResult> {
+  const { ownerId } = await requireWorkspace();
+  const template: BoundariesTemplate = {
+    timeZone: "Australia/Melbourne", // single user, fixed for now
+    wake: String(input.wake),
+    workStart: String(input.workStart),
+    workEnd: String(input.workEnd),
+    screensOff: String(input.screensOff),
+    sleep: String(input.sleep),
+    workDays: input.workDays.filter((d): d is IsoWeekday => Number.isInteger(d) && d >= 1 && d <= 7),
+  };
+  const problems = await saveBoundaries(ownerId, template);
+  if (problems.length) return { ok: false, problems };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
