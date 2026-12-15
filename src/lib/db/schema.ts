@@ -251,3 +251,23 @@ export const capacitySettings = pgTable("capacity_settings", {
   weeklyBufferPercent: integer("weekly_buffer_percent").notNull().default(10),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const capacityDecisionKind = ["drop", "push", "shrink"] as const;
+
+/** What was given up when a Task didn't fit before its due date. Shown in the weekly review. */
+export const capacityDecision = pgTable(
+  "capacity_decision",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    taskId: text("task_id").references(() => task.id, { onDelete: "set null" }),
+    taskTitle: text("task_title").notNull(),
+    kind: text("kind", { enum: capacityDecisionKind }).notNull(),
+    needMinutes: integer("need_minutes").notNull(),
+    freeMinutes: integer("free_minutes").notNull(),
+    /** In plain words, e.g. "Dropped Newsletter redesign (3h) to Someday". */
+    detail: text("detail").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("capacity_decision_owner_idx").on(t.ownerId, t.createdAt)],
+);

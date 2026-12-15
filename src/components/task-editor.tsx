@@ -9,7 +9,9 @@ import {
   sendToSomedayAction,
   splitTaskAction,
 } from "@/app/tasks/actions";
-import { formatBufferedEstimate, formatEstimate, MAX_TASK_MINUTES, parseEstimate, readyProblems, suggestSplit } from "@/planning-engine";
+import type { GateDecision } from "@/lib/gate";
+import { formatBufferedEstimate, formatEstimate, type Gate, MAX_TASK_MINUTES, parseEstimate, readyProblems, suggestSplit } from "@/planning-engine";
+import { CapacityGate, gateLine } from "./capacity-gate";
 import { StatusBadge } from "./status-badge";
 
 type Step = { key: string; text: string; done: boolean };
@@ -44,6 +46,8 @@ export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTa
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [askWhy, setAskWhy] = useState(false);
   const [splitting, setSplitting] = useState(false);
+  const [gate, setGate] = useState<Gate | null>(null);
+  const [gateMessage, setGateMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const estimateMinutes = parseEstimate(estimateText);
@@ -77,7 +81,36 @@ export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTa
       return;
     }
     setAskWhy(false);
-    act(() => markReadyAction(task.id, input()), "Ready. It can go on your calendar now.");
+    setMessage(null);
+    startTransition(async () => {
+      const result = await markReadyAction(task.id, input());
+      if (result.ok) {
+        setMessage({ text: result.gate ? `Ready, and it fits. ${gateLine(result.gate)}.` : "Ready. It can go on your calendar now.", error: false });
+      } else if ("gate" in result) {
+        setGate(result.gate);
+        setGateMessage(null);
+      } else {
+        setMessage({ text: result.message, error: true });
+      }
+    });
+  }
+
+  function decide(decision: GateDecision) {
+    setGateMessage(null);
+    startTransition(async () => {
+      const result = await markReadyAction(task.id, input(), decision);
+      if (result.ok) {
+        setGate(null);
+        if (decision.kind === "push") setDueDate(decision.dueDate);
+        if (decision.kind === "shrink") setEstimateText(formatEstimate(decision.estimateMinutes));
+        setMessage({ text: "Ready, and the week still fits.", error: false });
+      } else if ("gate" in result) {
+        setGate(result.gate);
+        setGateMessage(result.message ?? null);
+      } else {
+        setGateMessage(result.message);
+      }
+    });
   }
 
   function moveStep(index: number, by: -1 | 1) {
@@ -302,6 +335,19 @@ export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTa
             Delete
           </button>
         </div>
+        {gate && estimateMinutes && dueDate && (
+          <CapacityGate
+            gate={gate}
+            title={title}
+            dueDate={dueDate}
+            estimateMinutes={estimateMinutes}
+            bufferPercent={bufferPercent}
+            message={gateMessage}
+            pending={pending}
+            onDecide={decide}
+            onCancel={() => setGate(null)}
+          />
+        )}
         {message && (
           <p role="status" className={`text-sm ${message.error ? "text-red-700" : "text-accent"}`}>
             {message.text}

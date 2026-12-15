@@ -40,3 +40,13 @@ export {
   type CapacitySettings,
   type WeekCapacity,
 } from "./capacity";
+export {
+  capacityGate,
+  dailyCapacity,
+  freeBy,
+  freeFor,
+  type Commitment,
+  type DayCapacity,
+  type Gate,
+  type GateInput,
+} from "./gate";

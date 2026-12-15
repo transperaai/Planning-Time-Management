@@ -6,6 +6,7 @@ import {
   fakeCalendarState,
   restoreFakeCalendar,
   storeFakeCalendar,
+  type BusyBlock,
   type CalendarGateway,
   type FakeCalendarState,
   type PlannedEventInput,
@@ -13,6 +14,7 @@ import {
   type TimeRange,
 } from "@/calendar-gateway";
 import { demoCalendarEvents } from "@/demo/seed";
+import { planningWeekOf } from "@/planning-engine";
 import { getAuth } from "./auth";
 import { getDb, schema } from "./db";
 import type { Workspace } from "./workspace";
@@ -148,4 +150,14 @@ export async function calendarFor(workspace: Workspace, weekOf: Date): Promise<C
       return accessToken;
     },
   });
+}
+
+/** Busy time across a span of weeks. Demo mode's pretend calendar is made one week at a time. */
+export async function listBusyBetween(workspace: Workspace, range: { start: Date; end: Date }, timeZone: string): Promise<BusyBlock[]> {
+  if (!workspace.demo && workspace.viewer.user) return (await calendarFor(workspace, range.start)).listBusy(range);
+  const out: BusyBlock[] = [];
+  for (let week = planningWeekOf(range.start, timeZone); week.start < range.end; week = planningWeekOf(week.end, timeZone)) {
+    out.push(...(await (await calendarFor(workspace, week.start)).listBusy(week)));
+  }
+  return out.filter((e) => e.start < range.end && e.end > range.start);
 }
