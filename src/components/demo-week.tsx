@@ -48,7 +48,12 @@ export async function DemoWeek({ ownerId }: { ownerId: string }) {
       </section>
 
       <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="font-semibold">This week&apos;s calendar</h2>
+        <h2 className="flex justify-between font-semibold">
+          This week&apos;s calendar
+          <Link href="/week" className="text-sm font-normal text-accent hover:underline">
+            Open Week
+          </Link>
+        </h2>
         <p className="text-xs text-muted">
           Week of {fmt(week.start, "d LLLL")} · from the pretend calendar
         </p>

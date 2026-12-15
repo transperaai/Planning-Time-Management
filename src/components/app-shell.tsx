@@ -5,13 +5,13 @@ import { AppHeader } from "./app-header";
 import { CaptureBox } from "./capture-box";
 import { DemoBanner } from "./demo-banner";
 
-export async function AppShell({ workspace, children }: { workspace: Workspace; children: ReactNode }) {
+export async function AppShell({ workspace, wide = false, children }: { workspace: Workspace; wide?: boolean; children: ReactNode }) {
   const waiting = await inboxCount(workspace.ownerId);
   return (
     <>
       {workspace.demo && <DemoBanner />}
-      <AppHeader user={workspace.viewer.user} demo={workspace.demo} inboxCount={waiting} />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-10">{children}</main>
+      <AppHeader user={workspace.viewer.user} demo={workspace.demo} inboxCount={waiting} wide={wide} />
+      <main className={`mx-auto w-full flex-1 px-6 py-10 ${wide ? "max-w-6xl" : "max-w-4xl"}`}>{children}</main>
       <CaptureBox />
     </>
   );
