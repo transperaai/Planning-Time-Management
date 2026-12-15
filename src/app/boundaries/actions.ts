@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { saveBoundaries } from "@/lib/boundaries";
 import { requireWorkspace } from "@/lib/workspace";
-import type { BoundariesTemplate, CapacitySettings, IsoWeekday } from "@/planning-engine";
+import type { BoundariesTemplate, CapacitySettings, IsoWeekday, Minimums } from "@/planning-engine";
+import { saveMinimums } from "@/lib/protected";
 import { saveCapacitySettings } from "@/lib/capacity";
 
 export type SaveBoundariesResult = { ok: true } | { ok: false; problems: string[] };
@@ -35,6 +36,14 @@ export async function saveCapacityAction(input: CapacitySettings): Promise<SaveB
     weeklyBufferPercent: Math.round(Number(input.weeklyBufferPercent)),
   };
   const problems = await saveCapacitySettings(ownerId, settings);
+  if (problems.length) return { ok: false, problems };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function saveMinimumsAction(input: Minimums): Promise<SaveBoundariesResult> {
+  const { ownerId } = await requireWorkspace();
+  const problems = await saveMinimums(ownerId, { play: Math.round(Number(input.play)), faith: Math.round(Number(input.faith)) });
   if (problems.length) return { ok: false, problems };
   revalidatePath("/", "layout");
   return { ok: true };

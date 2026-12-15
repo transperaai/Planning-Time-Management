@@ -71,6 +71,13 @@
       "when": 1797336489488,
       "tag": "0009_outcome_cap",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797337111237,
+      "tag": "0010_minimums",
+      "breakpoints": true
     }
   ]
 }

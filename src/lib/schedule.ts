@@ -5,6 +5,7 @@ import { bufferedMinutes, checkPlacement, type OverrideKind } from "@/planning-e
 import { getBoundaries } from "./boundaries";
 import { calendarFor, rememberPlannedCalendar } from "./calendar";
 import { getCapacitySettings } from "./capacity";
+import { listProtectedBlocks } from "./protected";
 import { getDb, schema } from "./db";
 import type { Workspace } from "./workspace";
 
@@ -67,7 +68,8 @@ export async function placeTask(workspace: Workspace, input: PlaceInput): Promis
   const length = existing ? existing.end.getTime() - existing.start.getTime() : bufferedMinutes(t.estimateMinutes, bufferPercent) * 60_000;
   const end = new Date(start.getTime() + length);
   const boundaries = await getBoundaries(ownerId);
-  const placement = checkPlacement(boundaries, { start, end });
+  const keep = await listProtectedBlocks(ownerId, { start, end });
+  const placement = checkPlacement(boundaries, { start, end }, keep);
 
   const reason = input.overrideReason?.trim();
   if (!placement.allowed && !reason) {

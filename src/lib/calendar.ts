@@ -113,13 +113,14 @@ async function demoCalendarFor(ownerId: string, weekOf: Date): Promise<DemoCalen
       .from(schema.scheduledBlock)
       .innerJoin(schema.task, eq(schema.task.id, schema.scheduledBlock.taskId))
       .where(eq(schema.scheduledBlock.ownerId, ownerId));
-    state = fakeCalendarState(
-      busy,
-      blocks.map((b) => [
+    const kept = await db.select().from(schema.protectedBlock).where(eq(schema.protectedBlock.ownerId, ownerId));
+    state = fakeCalendarState(busy, [
+      ...blocks.map((b): [string, PlannedEventInput] => [
         b.scheduled_block.calendarEventId,
         { title: b.task.title, start: b.scheduled_block.start, end: b.scheduled_block.end, timeZone: "Australia/Melbourne" },
       ]),
-    );
+      ...kept.map((k): [string, PlannedEventInput] => [k.calendarEventId, { title: k.kind, start: k.start, end: k.end, timeZone: "Australia/Melbourne" }]),
+    ]);
   }
   state.plannedCalendarId = DEMO_PLANNED_CALENDAR;
   return new DemoCalendarGateway(state, ownerId);

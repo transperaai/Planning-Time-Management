@@ -2,8 +2,18 @@
 
 import { DateTime } from "luxon";
 import { useState, useTransition } from "react";
-import { placeTaskAction, unscheduleTaskAction } from "@/app/week/actions";
-import { bufferedMinutes, checkPlacement, formatBufferedEstimate, type BoundariesTemplate, type WallKind } from "@/planning-engine";
+import { addProtectedAction, moveProtectedAction, placeTaskAction, removeProtectedAction, unscheduleTaskAction } from "@/app/week/actions";
+import {
+  bufferedMinutes,
+  checkPlacement,
+  formatBufferedEstimate,
+  formatEstimate,
+  PROTECTED_BLOCK_MINUTES,
+  PROTECTED_LABEL,
+  type BoundariesTemplate,
+  type ProtectedKind,
+  type WallKind,
+} from "@/planning-engine";
 
 export type WeekViewData = {
   timeZone: string;
@@ -18,11 +28,20 @@ export type WeekViewData = {
   boundaries: BoundariesTemplate;
   /** Ready Tasks are booked at their Estimate padded by this (150 = 1.5×). */
   bufferPercent: number;
+  /** Play and Faith blocks. */
+  kept: { id: string; kind: ProtectedKind; start: string; end: string }[];
 };
 
 type Pending = { taskId: string; title: string; start: string; reason: string };
 const SNAP_MINUTES = 15;
 const DRAG_TYPE = "application/x-planner-task";
+/** "new:play", "new:faith", or "move:<block id>". */
+const PROTECTED_DRAG_TYPE = "application/x-planner-protected";
+
+const KEPT_STYLE: Record<ProtectedKind, string> = {
+  play: "border-[#e0a96d] bg-[#fbe6cc] text-[#6b3d0e]",
+  faith: "border-[#d6a4b8] bg-[#fbe8ef] text-[#6b2f45]",
+};
 
 const HOUR_PX = 44;
 
@@ -71,6 +90,8 @@ export function WeekView({ data }: { data: WeekViewData }) {
   const [overrideReason, setOverrideReason] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [dropHint, setDropHint] = useState<{ day: string; hour: number } | null>(null);
+  const [givingUp, setGivingUp] = useState<{ id: string; kind: ProtectedKind; when: string } | null>(null);
+  const [giveUpReason, setGiveUpReason] = useState("");
   const [pending, startTransition] = useTransition();
 
   const lengthOf = (taskId: string) => {
@@ -100,10 +121,11 @@ export function WeekView({ data }: { data: WeekViewData }) {
 
   function drop(taskId: string, start: DateTime) {
     const minutes = lengthOf(taskId);
-    const check = checkPlacement(data.boundaries, {
-      start: start.toJSDate(),
-      end: start.plus({ minutes }).toJSDate(),
-    });
+    const check = checkPlacement(
+      data.boundaries,
+      { start: start.toJSDate(), end: start.plus({ minutes }).toJSDate() },
+      data.kept.map((k) => ({ kind: k.kind, start: new Date(k.start), end: new Date(k.end) })),
+    );
     if (!check.allowed) {
       setOverriding(false);
       setOverrideReason("");
@@ -111,6 +133,28 @@ export function WeekView({ data }: { data: WeekViewData }) {
       return;
     }
     place(taskId, start);
+  }
+
+  function dropProtected(value: string, start: DateTime) {
+    setMessage(null);
+    const iso = start.toUTC().toISO()!;
+    startTransition(async () => {
+      const result = value.startsWith("new:")
+        ? await addProtectedAction(value.slice(4) as ProtectedKind, iso)
+        : await moveProtectedAction(value.slice(5), iso);
+      if (!result.ok) setMessage("message" in result ? result.message : "Moving it to another week needs a reason.");
+    });
+  }
+
+  function giveUp() {
+    if (!givingUp || !giveUpReason.trim()) return;
+    startTransition(async () => {
+      const result = await removeProtectedAction(givingUp.id, giveUpReason);
+      if (result.ok) {
+        setGivingUp(null);
+        setGiveUpReason("");
+      } else setMessage("message" in result ? result.message : "Add a reason first.");
+    });
   }
 
   function slotAt(day: DateTime, e: React.DragEvent<HTMLDivElement>) {
@@ -137,7 +181,8 @@ export function WeekView({ data }: { data: WeekViewData }) {
 
   return (
     <div className="mt-6 grid gap-4 lg:grid-cols-[14rem_1fr]">
-      <aside aria-label="Ready to schedule" className="rounded-2xl border border-line bg-card p-3 lg:self-start">
+      <div className="space-y-4 lg:self-start">
+      <aside aria-label="Ready to schedule" className="rounded-2xl border border-line bg-card p-3">
         <h2 className="text-sm font-semibold">Ready to schedule</h2>
         <p className="text-xs text-muted">Drag a Task onto a free slot.</p>
         {data.readyTasks.length === 0 ? (
@@ -167,6 +212,27 @@ export function WeekView({ data }: { data: WeekViewData }) {
         )}
         {pending && <p className="mt-3 text-xs text-muted">Updating your calendar…</p>}
       </aside>
+      <aside aria-label="Protect time" className="rounded-2xl border border-line bg-card p-3">
+        <h2 className="text-sm font-semibold">Protect time</h2>
+        <p className="text-xs text-muted">Drag onto any time, evenings and weekends too.</p>
+        <ul className="mt-3 space-y-2">
+          {(["play", "faith"] as const).map((kind) => (
+            <li
+              key={kind}
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(PROTECTED_DRAG_TYPE, `new:${kind}`);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
+              className={`cursor-grab rounded-lg border px-2.5 py-1.5 text-sm active:cursor-grabbing ${KEPT_STYLE[kind]}`}
+            >
+              <span className="block">{PROTECTED_LABEL[kind]}</span>
+              <span className="text-xs opacity-75">{formatEstimate(PROTECTED_BLOCK_MINUTES[kind])}</span>
+            </li>
+          ))}
+        </ul>
+      </aside>
+      </div>
 
     <div className="overflow-x-auto rounded-2xl border border-line bg-card p-3">
       <div className="grid min-w-[760px] grid-cols-[3rem_repeat(7,1fr)] gap-1">
@@ -205,7 +271,7 @@ export function WeekView({ data }: { data: WeekViewData }) {
               className="relative overflow-hidden rounded-md border border-line bg-white"
               style={{ height }}
               onDragOver={(e) => {
-                if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
+                if (!e.dataTransfer.types.includes(DRAG_TYPE) && !e.dataTransfer.types.includes(PROTECTED_DRAG_TYPE)) return;
                 e.preventDefault();
                 const slot = slotAt(day, e);
                 setDropHint({ day: day.toISODate()!, hour: slot.hour + slot.minute / 60 });
@@ -213,7 +279,13 @@ export function WeekView({ data }: { data: WeekViewData }) {
               onDragLeave={() => setDropHint(null)}
               onDrop={(e) => {
                 const taskId = e.dataTransfer.getData(DRAG_TYPE);
+                const kept = e.dataTransfer.getData(PROTECTED_DRAG_TYPE);
                 setDropHint(null);
+                if (kept) {
+                  e.preventDefault();
+                  dropProtected(kept, slotAt(day, e));
+                  return;
+                }
                 if (!taskId) return;
                 e.preventDefault();
                 drop(taskId, slotAt(day, e));
@@ -265,6 +337,45 @@ export function WeekView({ data }: { data: WeekViewData }) {
                   </span>
                 </div>
               ))}
+              {data.kept
+                .filter((k) => onDay(k, day))
+                .map((k) => {
+                  const s = hourOf(k.start, day);
+                  const en = hourOf(k.end, day);
+                  const label = PROTECTED_LABEL[k.kind];
+                  return (
+                    <div
+                      key={k.id}
+                      draggable
+                      data-kept={k.kind}
+                      aria-label={`${label}, ${clock(k.start)}–${clock(k.end)}`}
+                      title={`${label} · protected time. Move it anywhere in the week.`}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(PROTECTED_DRAG_TYPE, `move:${k.id}`);
+                        e.dataTransfer.effectAllowed = "move";
+                      }}
+                      className={`group absolute inset-x-1 z-10 cursor-grab overflow-hidden rounded-md border px-1.5 py-0.5 text-[11px] leading-tight shadow-sm ${KEPT_STYLE[k.kind]}`}
+                      style={{ top: (s - from) * HOUR_PX + 1, height: Math.max(18, (en - s) * HOUR_PX - 2) }}
+                    >
+                      <span className="block truncate pr-4 font-medium">{label}</span>
+                      <span className="block truncate opacity-75">
+                        {clock(k.start)}–{clock(k.end)}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Give up ${label} at ${clock(k.start)}`}
+                        title="Give this up"
+                        onClick={() => {
+                          setGiveUpReason("");
+                          setGivingUp({ id: k.id, kind: k.kind, when: `${DateTime.fromISO(k.start, { zone }).toFormat("cccc")} ${clock(k.start)}` });
+                        }}
+                        className="absolute top-0.5 right-1 hidden text-sm leading-none group-hover:block focus:block"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  );
+                })}
               {data.blocks
                 .filter((b) => onDay(b, day))
                 .map((b) => {
@@ -310,6 +421,40 @@ export function WeekView({ data }: { data: WeekViewData }) {
       </div>
     </div>
 
+      {givingUp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 px-4">
+          <form
+            role="dialog"
+            aria-label={`Give up ${PROTECTED_LABEL[givingUp.kind]}?`}
+            className="w-full max-w-md rounded-2xl border border-line bg-card p-5 shadow-xl"
+            onSubmit={(e) => {
+              e.preventDefault();
+              giveUp();
+            }}
+          >
+            <p className="text-lg font-medium">Give up {PROTECTED_LABEL[givingUp.kind]} on {givingUp.when}?</p>
+            <p className="mt-1 text-sm text-muted">This time is protected on purpose. If it really has to go, say why; it&apos;ll show up in your weekly review.</p>
+            <label className="mt-4 block text-sm">
+              <span className="font-medium">Why give this up?</span>
+              <textarea
+                autoFocus
+                aria-label="Why give this up?"
+                value={giveUpReason}
+                onChange={(e) => setGiveUpReason(e.target.value)}
+                className="mt-1 min-h-20 w-full rounded-lg border border-line bg-white px-3 py-2 outline-none focus:border-accent"
+              />
+            </label>
+            <div className="mt-4 flex justify-end gap-3">
+              <button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90" onClick={() => setGivingUp(null)}>
+                Keep it
+              </button>
+              <button type="submit" disabled={!giveUpReason.trim() || pending} className="rounded-lg border border-line bg-white px-4 py-2 text-sm hover:border-accent disabled:opacity-50">
+                Give it up
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
       {refused && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 px-4">
           <div role="dialog" aria-label="Can't place this" className="w-full max-w-md rounded-2xl border border-line bg-card p-5 shadow-xl">

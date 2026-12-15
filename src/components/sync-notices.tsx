@@ -18,6 +18,7 @@ export async function SyncNotices({ ownerId, wide }: { ownerId: string; wide: bo
     kind: n.kind,
     taskTitle: n.taskTitle,
     wallLabel: n.wallLabel,
+    isTask: n.taskId !== null,
     when: when(n.start),
     weekHref: n.start ? `/week?week=${DateTime.fromJSDate(n.start, { zone: timeZone }).toISODate()}` : "/week",
   }));

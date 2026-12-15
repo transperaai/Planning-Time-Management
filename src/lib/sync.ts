@@ -2,13 +2,13 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import type { PlannedChange } from "@/calendar-gateway";
-import { checkPlacement, type OverrideKind } from "@/planning-engine";
+import { checkPlacement, PROTECTED_LABEL, type OverrideKind } from "@/planning-engine";
 import { getBoundaries } from "./boundaries";
 import { calendarFor, plannedCalendarIdFor, plannedSyncTokenFor, rememberPlannedSyncToken } from "./calendar";
 import { getDb, schema } from "./db";
 import type { Workspace } from "./workspace";
 
-const { task, scheduledBlock, syncNotice, override } = schema;
+const { task, scheduledBlock, syncNotice, override, protectedBlock } = schema;
 
 export type SyncSummary = { moved: number; removed: number; intoWalls: number };
 
@@ -42,17 +42,34 @@ export async function syncPlanned(workspace: Workspace): Promise<SyncSummary> {
     .innerJoin(task, eq(task.id, scheduledBlock.taskId))
     .where(eq(scheduledBlock.ownerId, ownerId));
   const byEvent = new Map(blocks.map((b) => [b.block.calendarEventId, b]));
+  const kept = await db.select().from(protectedBlock).where(eq(protectedBlock.ownerId, ownerId));
+  const keptByEvent = new Map(kept.map((k) => [k.calendarEventId, k]));
 
   const changes: PlannedChange[] = [...result.changes];
   if (full) {
     // A full list only shows what exists; anything of ours that's missing was deleted.
     const present = new Set(result.changes.map((c) => c.eventId));
-    for (const eventId of byEvent.keys()) if (!present.has(eventId)) changes.push({ eventId, kind: "deleted" });
+    for (const eventId of [...byEvent.keys(), ...keptByEvent.keys()]) if (!present.has(eventId)) changes.push({ eventId, kind: "deleted" });
   }
 
   const boundaries = await getBoundaries(ownerId);
   const now = new Date();
   for (const change of changes) {
+    const keep = keptByEvent.get(change.eventId);
+    if (keep) {
+      // Play and Faith blocks follow Google too. A delete there is noted, so it isn't lost silently.
+      if (change.kind === "deleted") {
+        await db.delete(protectedBlock).where(eq(protectedBlock.id, keep.id));
+        await db.insert(syncNotice).values({ id: randomUUID(), ownerId, taskId: null, taskTitle: PROTECTED_LABEL[keep.kind], kind: "removed" });
+        keptByEvent.delete(change.eventId);
+        summary.removed++;
+      } else if (change.start.getTime() !== keep.start.getTime() || change.end.getTime() !== keep.end.getTime()) {
+        await db.update(protectedBlock).set({ start: change.start, end: change.end, updatedAt: now }).where(eq(protectedBlock.id, keep.id));
+        keptByEvent.set(change.eventId, { ...keep, start: change.start, end: change.end });
+        summary.moved++;
+      }
+      continue;
+    }
     const found = byEvent.get(change.eventId);
     if (!found) continue; // Not one of ours, or already handled.
     const { block, title } = found;
@@ -71,7 +88,7 @@ export async function syncPlanned(workspace: Workspace): Promise<SyncSummary> {
 
     if (change.start.getTime() === block.start.getTime() && change.end.getTime() === block.end.getTime()) continue;
 
-    const placement = checkPlacement(boundaries, { start: change.start, end: change.end });
+    const placement = checkPlacement(boundaries, { start: change.start, end: change.end }, [...keptByEvent.values()]);
     await db.transaction(async (tx) => {
       await tx.update(scheduledBlock).set({ start: change.start, end: change.end, updatedAt: now }).where(eq(scheduledBlock.id, block.id));
       // An older question about where this block was is out of date now.

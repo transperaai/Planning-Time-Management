@@ -52,3 +52,17 @@ export {
 } from "./gate";
 export { DEFAULT_OUTCOME_CAP, OUTCOME_CAP_LIMITS, outcomeCapProblems, outcomeCapReached } from "./outcomes";
 export { quote, quoteBreakdown, quoteDateShort, quoteSentence, type Quote, type QuoteInput } from "./quote";
+export {
+  DEFAULT_MINIMUMS,
+  MINIMUM_RANGES,
+  PROTECTED_BLOCK_MINUTES,
+  PROTECTED_KINDS,
+  PROTECTED_LABEL,
+  minimumProblems,
+  minimumProgress,
+  protectedMoveNeedsReason,
+  type MinimumProgress,
+  type Minimums,
+  type ProtectedBlockTimes,
+  type ProtectedKind,
+} from "./minimums";
