@@ -8,12 +8,13 @@ type Props = {
   user: { name: string; email: string } | null;
   demo: boolean;
   inboxCount: number;
+  wide?: boolean;
 };
 
-export function AppHeader({ user, demo, inboxCount }: Props) {
+export function AppHeader({ user, demo, inboxCount, wide = false }: Props) {
   return (
     <header className="border-b border-line bg-card">
-      <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-6 py-3">
+      <div className={`mx-auto flex w-full items-center justify-between gap-4 px-6 py-3 ${wide ? "max-w-6xl" : "max-w-4xl"}`}>
         <nav className="flex items-center gap-5">
           <Link href="/" className="font-semibold tracking-tight">
             Planner
@@ -26,6 +27,7 @@ export function AppHeader({ user, demo, inboxCount }: Props) {
               </span>
             )}
           </NavLink>
+          <NavLink href="/week">Week</NavLink>
           <NavLink href="/plan">Plan</NavLink>
           <NavLink href="/boundaries">Boundaries</NavLink>
         </nav>

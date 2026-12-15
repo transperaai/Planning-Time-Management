@@ -1,0 +1,94 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { DateTime } from "luxon";
+import { AppShell } from "@/components/app-shell";
+import { WeekView, type WeekViewData } from "@/components/week-view";
+import type { BusyBlock } from "@/calendar-gateway";
+import { getBoundaries } from "@/lib/boundaries";
+import { calendarFor } from "@/lib/calendar";
+import { requireWorkspace } from "@/lib/workspace";
+import { planningWeekOf, wallsForWeek } from "@/planning-engine";
+
+export const metadata: Metadata = { title: "Week · Planner" };
+
+const hourOf = (time: string) => Number(time.slice(0, 2)) + Number(time.slice(3, 5)) / 60;
+
+export default async function WeekPage({ searchParams }: PageProps<"/week">) {
+  const workspace = await requireWorkspace();
+  const boundaries = await getBoundaries(workspace.ownerId);
+  const zone = boundaries.timeZone;
+
+  const { week: weekParam } = await searchParams;
+  const requested = typeof weekParam === "string" ? DateTime.fromISO(weekParam, { zone }) : null;
+  const now = DateTime.now().setZone(zone);
+  const at = requested?.isValid ? requested : now;
+  const week = planningWeekOf(at.toJSDate(), zone);
+  const monday = DateTime.fromJSDate(week.start, { zone });
+
+  let events: BusyBlock[] = [];
+  let calendarProblem = false;
+  try {
+    events = await calendarFor(workspace, at.toJSDate()).listBusy(week);
+  } catch (error) {
+    console.error("[week] listing busy time failed", error);
+    calendarProblem = true;
+  }
+
+  // Show wake to bedtime, stretched to fit any event outside it.
+  const eventHours = events.flatMap((e) => {
+    const s = DateTime.fromJSDate(e.start, { zone });
+    const en = DateTime.fromJSDate(e.end, { zone });
+    return [s.hour, en.hasSame(s, "day") ? Math.ceil(en.hour + en.minute / 60) : 24];
+  });
+  const dayStartHour = Math.max(0, Math.min(Math.floor(hourOf(boundaries.wake)), ...eventHours));
+  const dayEndHour = Math.min(24, Math.max(Math.ceil(hourOf(boundaries.sleep)), ...eventHours));
+
+  const data: WeekViewData = {
+    timeZone: zone,
+    weekStart: monday.toISO()!,
+    today: now.toISODate()!,
+    dayStartHour,
+    dayEndHour,
+    walls: wallsForWeek(boundaries, week.start).map((w) => ({ ...w, start: w.start.toISOString(), end: w.end.toISOString() })),
+    events: events.map((e) => ({ ...e, start: e.start.toISOString(), end: e.end.toISOString() })),
+  };
+
+  const isThisWeek = monday.hasSame(now, "week");
+  const link = (d: DateTime) => `/week?week=${d.toISODate()}`;
+
+  return (
+    <AppShell workspace={workspace} wide>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          Week of {monday.toFormat("d LLLL")}
+          {!isThisWeek && <span className="ml-2 text-base font-normal text-muted">{monday.toFormat("yyyy")}</span>}
+        </h1>
+        <nav aria-label="Weeks" className="flex items-center gap-2 text-sm">
+          <Link href={link(monday.minus({ weeks: 1 }))} className="rounded-lg border border-line bg-white px-3 py-1.5 hover:border-accent">
+            ← Previous
+          </Link>
+          <Link
+            href="/week"
+            aria-disabled={isThisWeek}
+            className={`rounded-lg border px-3 py-1.5 ${isThisWeek ? "border-line text-muted" : "border-accent text-accent hover:bg-accent-soft"}`}
+          >
+            This week
+          </Link>
+          <Link href={link(monday.plus({ weeks: 1 }))} className="rounded-lg border border-line bg-white px-3 py-1.5 hover:border-accent">
+            Next →
+          </Link>
+        </nav>
+      </div>
+      <p className="mt-1 text-sm text-muted">
+        {workspace.demo ? "Events from the pretend calendar." : "Events from all your Google calendars."} Shaded time is protected;
+        hover it to see why.
+      </p>
+      {calendarProblem && (
+        <p role="alert" className="mt-3 rounded-lg bg-[#fff4d6] px-3 py-2 text-sm">
+          Couldn&apos;t reach Google Calendar just now, so your events aren&apos;t shown. Your Boundaries still are.
+        </p>
+      )}
+      <WeekView data={data} />
+    </AppShell>
+  );
+}
