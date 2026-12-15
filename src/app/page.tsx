@@ -29,7 +29,7 @@ export default async function HomePage() {
           <p className="mt-2 text-muted">
             This is a made-up week to play with. Change anything; it&apos;s all pretend.
           </p>
-          <DemoWeek />
+          <DemoWeek ownerId={ownerId} />
         </>
       ) : (
         <div className="mt-10 rounded-2xl border border-dashed border-line bg-card/60 px-6 py-12 text-center">

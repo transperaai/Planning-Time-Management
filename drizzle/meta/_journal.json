@@ -15,6 +15,13 @@
       "when": 1797333682976,
       "tag": "0001_task_inbox",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797333921845,
+      "tag": "0002_outcomes_projects",
+      "breakpoints": true
     }
   ]
 }
