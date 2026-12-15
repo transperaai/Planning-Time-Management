@@ -24,7 +24,9 @@ export type TaskDetail = {
   steps: { id: string; text: string; done: boolean }[];
 };
 export type TaskInput = Omit<TaskDetail, "id" | "status" | "steps" | "actualMinutes"> & { steps: StepInput[] };
-export type TaskSummary = Pick<TaskDetail, "id" | "title" | "status" | "projectId" | "estimateMinutes" | "dueDate" | "dueKind" | "actualMinutes">;
+export type TaskSummary = Pick<TaskDetail, "id" | "title" | "status" | "projectId" | "estimateMinutes" | "dueDate" | "dueKind" | "actualMinutes"> & {
+  doneAt: Date | null;
+};
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -63,6 +65,7 @@ export async function listTasks(ownerId: string, statuses: TaskStatus[]): Promis
       dueDate: task.dueDate,
       dueKind: task.dueKind,
       actualMinutes: task.actualMinutes,
+      doneAt: task.doneAt,
     })
     .from(task)
     .leftJoin(project, eq(project.id, task.projectId))

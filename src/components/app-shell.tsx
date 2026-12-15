@@ -16,7 +16,7 @@ export async function AppShell({ workspace, wide = false, ritualNudge = true, ch
   return (
     <>
       {workspace.demo && <DemoBanner />}
-      <AppHeader user={workspace.viewer.user} demo={workspace.demo} inboxCount={waiting} wide={wide} />
+      <AppHeader user={workspace.viewer.user} demo={workspace.demo} inboxCount={waiting} />
       {nudge && (
         <aside aria-label="Friday Ritual" className="border-b border-[#d9c48f] bg-[#fff4d6]">
           <div className={`mx-auto flex w-full flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-sm ${wide ? "max-w-6xl" : "max-w-4xl"}`}>

@@ -28,6 +28,8 @@ export type PlanTask = {
   projectId: string | null;
   estimateMinutes: number | null;
   actualMinutes?: number | null;
+  /** Done more than a week ago; folded away. */
+  olderDone?: boolean;
 };
 
 const TasksContext = createContext<PlanTask[]>([]);
@@ -35,22 +37,44 @@ const TasksContext = createContext<PlanTask[]>([]);
 function ProjectTasks({ projectId, projectTitle }: { projectId: string; projectTitle: string }) {
   const tasks = use(TasksContext).filter((t) => t.projectId === projectId);
   if (!tasks.length) return null;
+  const current = tasks.filter((t) => !t.olderDone);
+  const earlier = tasks.filter((t) => t.olderDone);
   return (
-    <ul className="mt-1 space-y-1" aria-label={`Tasks in ${projectTitle}`}>
-      {tasks.map((t) => (
-        <li key={t.id} className="flex items-center gap-2 text-sm">
-          <StatusBadge status={t.status} />
-          <Link href={`/tasks/${t.id}`} className="hover:text-accent">
-            {t.title}
-          </Link>
-          {t.status === "done" ? (
-            <span className="text-muted">{formatEstimateVsActual(t.estimateMinutes, t.actualMinutes ?? null)}</span>
-          ) : (
-            t.estimateMinutes && <span className="text-muted">{formatEstimate(t.estimateMinutes)}</span>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      {current.length > 0 && (
+        <ul className="mt-1 space-y-1" aria-label={`Tasks in ${projectTitle}`}>
+          {current.map((t) => (
+            <TaskLine key={t.id} t={t} />
+          ))}
+        </ul>
+      )}
+      {earlier.length > 0 && (
+        <details className="mt-1 text-sm">
+          <summary className="cursor-pointer text-muted hover:text-foreground">{earlier.length} done earlier</summary>
+          <ul className="mt-1 space-y-1" aria-label={`Done earlier in ${projectTitle}`}>
+            {earlier.map((t) => (
+              <TaskLine key={t.id} t={t} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+function TaskLine({ t }: { t: PlanTask }) {
+  return (
+    <li className="flex items-center gap-2 text-sm">
+      <StatusBadge status={t.status} />
+      <Link href={`/tasks/${t.id}`} className="hover:text-accent">
+        {t.title}
+      </Link>
+      {t.status === "done" ? (
+        <span className="text-muted">{formatEstimateVsActual(t.estimateMinutes, t.actualMinutes ?? null)}</span>
+      ) : (
+        t.estimateMinutes && <span className="text-muted">{formatEstimate(t.estimateMinutes)}</span>
+      )}
+    </li>
   );
 }
 
