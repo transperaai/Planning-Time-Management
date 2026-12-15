@@ -19,7 +19,7 @@ export default defineConfig({
     command: `rm -rf .data/e2e && npx next build && npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     timeout: 240_000,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     env: {
       PGLITE_DIR: ".data/e2e",
       BETTER_AUTH_URL: `http://localhost:${PORT}`,
