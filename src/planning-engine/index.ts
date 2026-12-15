@@ -50,3 +50,4 @@ export {
   type Gate,
   type GateInput,
 } from "./gate";
+export { DEFAULT_OUTCOME_CAP, OUTCOME_CAP_LIMITS, outcomeCapProblems, outcomeCapReached } from "./outcomes";

@@ -249,6 +249,8 @@ export const capacitySettings = pgTable("capacity_settings", {
   bufferPercent: integer("buffer_percent").notNull().default(150),
   focusMinutesPerDay: integer("focus_minutes_per_day").notNull().default(300),
   weeklyBufferPercent: integer("weekly_buffer_percent").notNull().default(10),
+  /** How many Outcomes can be active at once. */
+  maxActiveOutcomes: integer("max_active_outcomes").notNull().default(3),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

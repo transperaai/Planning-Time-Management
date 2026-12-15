@@ -29,6 +29,7 @@ export function AppHeader({ user, demo, inboxCount, wide = false }: Props) {
           </NavLink>
           <NavLink href="/week">Week</NavLink>
           <NavLink href="/plan">Plan</NavLink>
+          <NavLink href="/someday">Someday</NavLink>
           <NavLink href="/boundaries">Boundaries</NavLink>
         </nav>
         <div className="flex items-center gap-4 text-sm">

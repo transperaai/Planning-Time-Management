@@ -19,6 +19,11 @@ test("create an Outcome with a Why, add a Project under it, and one in Life admi
   await form.getByLabel("Why").fill("I have something worth saying.");
   await form.getByRole("button", { name: "Add Outcome" }).click();
 
+  // The demo already has 3 active Outcomes, so one steps aside.
+  const ask = page.getByRole("dialog", { name: "Which Outcome moves to Someday?" });
+  await ask.getByLabel("Look after my health").check();
+  await ask.getByRole("button", { name: "Move to Someday" }).click();
+
   const card = outcomeCard(page, "Write a book");
   await expect(card.getByText("I have something worth saying.")).toBeVisible();
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { MAX_TASK_MINUTES, readyProblems } from "@/planning-engine";
 import { getDb, schema } from "./db";
 import type { TaskStatus } from "./db/schema";
@@ -62,7 +62,9 @@ export async function listTasks(ownerId: string, statuses: TaskStatus[]): Promis
       dueKind: task.dueKind,
     })
     .from(task)
-    .where(and(eq(task.ownerId, ownerId), inArray(task.status, statuses)))
+    .leftJoin(project, eq(project.id, task.projectId))
+    // Tasks in a Project parked on Someday are parked with it.
+    .where(and(eq(task.ownerId, ownerId), inArray(task.status, statuses), or(isNull(project.status), ne(project.status, "someday"))))
     .orderBy(desc(task.createdAt));
 }
 
