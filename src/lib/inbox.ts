@@ -7,7 +7,7 @@ const { task } = schema;
 
 export const MAX_TITLE_LENGTH = 300;
 
-export type InboxItem = { id: string; title: string; createdAt: Date };
+export type InboxItem = { id: string; title: string; createdAt: Date; estimateMinutes: number | null };
 
 export function cleanTitle(raw: string): string | null {
   const title = raw.replace(/\s+/g, " ").trim();
@@ -19,13 +19,13 @@ export async function addToInbox(ownerId: string, title: string, createdAt = new
   const db = await getDb();
   const item = { id: randomUUID(), ownerId, title, status: "inbox" as const, createdAt, updatedAt: createdAt };
   await db.insert(task).values(item);
-  return { id: item.id, title, createdAt };
+  return { id: item.id, title, createdAt, estimateMinutes: null };
 }
 
 export async function listInbox(ownerId: string): Promise<InboxItem[]> {
   const db = await getDb();
   return db
-    .select({ id: task.id, title: task.title, createdAt: task.createdAt })
+    .select({ id: task.id, title: task.title, createdAt: task.createdAt, estimateMinutes: task.estimateMinutes })
     .from(task)
     .where(and(eq(task.ownerId, ownerId), eq(task.status, "inbox")))
     .orderBy(desc(task.createdAt));

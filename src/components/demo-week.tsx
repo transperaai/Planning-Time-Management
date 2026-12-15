@@ -1,13 +1,22 @@
 import { DateTime } from "luxon";
 import { calendarGatewayFor } from "@/calendar-gateway";
 import Link from "next/link";
-import { DEMO_TIME_ZONE, demoCalendarEvents, demoTasks } from "@/demo/seed";
+import { DEMO_TIME_ZONE, demoCalendarEvents } from "@/demo/seed";
+import { listTasks } from "@/lib/tasks";
+import { formatEstimate } from "@/planning-engine";
+import { StatusBadge } from "./status-badge";
 import { getPlan } from "@/lib/plan";
 import { planningWeekOf } from "@/planning-engine";
 
 export async function DemoWeek({ ownerId }: { ownerId: string }) {
   const now = new Date();
-  const { outcomes } = await getPlan(ownerId);
+  const [{ outcomes, lifeAdmin }, tasks] = await Promise.all([
+    getPlan(ownerId),
+    listTasks(ownerId, ["ready", "scheduled"]),
+  ]);
+  const projectTitle = new Map(
+    [...outcomes.flatMap((o) => o.projects), ...lifeAdmin].map((p) => [p.id, p.title] as const),
+  );
   const gateway = calendarGatewayFor({ demo: true, demoEvents: demoCalendarEvents(now) });
   const week = planningWeekOf(now, DEMO_TIME_ZONE);
   const events = await gateway.listBusy(week);
@@ -56,21 +65,17 @@ export async function DemoWeek({ ownerId }: { ownerId: string }) {
       </section>
 
       <section className="rounded-2xl border border-line bg-card p-5 md:col-span-2">
-        <h2 className="font-semibold">Tasks</h2>
+        <h2 className="font-semibold">Ready to plan</h2>
         <ul className="mt-3 divide-y divide-line text-sm">
-          {demoTasks.map((t) => (
-            <li key={t.title} className="flex items-center justify-between gap-3 py-2">
-              <span>
+          {tasks.map((t) => (
+            <li key={t.id} className="flex items-center justify-between gap-3 py-2">
+              <Link href={`/tasks/${t.id}`} className="hover:text-accent">
                 {t.title}
-                {t.project && <span className="text-muted"> · {t.project}</span>}
-              </span>
+                {t.projectId && <span className="text-muted"> · {projectTitle.get(t.projectId)}</span>}
+              </Link>
               <span className="flex items-center gap-3">
-                {t.estimateMinutes && <span className="text-muted">{t.estimateMinutes} min</span>}
-                <span
-                  className={`rounded-full px-2 py-0.5 text-xs ${t.status === "Ready" ? "bg-accent-soft text-accent" : "bg-line text-muted"}`}
-                >
-                  {t.status}
-                </span>
+                {t.estimateMinutes && <span className="text-muted">{formatEstimate(t.estimateMinutes)}</span>}
+                <StatusBadge status={t.status} />
               </span>
             </li>
           ))}

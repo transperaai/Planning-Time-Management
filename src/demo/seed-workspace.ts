@@ -1,7 +1,8 @@
 import "server-only";
 import { addToInbox } from "@/lib/inbox";
 import { createOutcome, createProject } from "@/lib/plan";
-import { demoInboxTitles, demoLifeAdminProjects, demoOutcomes } from "./seed";
+import { saveTask } from "@/lib/tasks";
+import { demoInboxTitles, demoLifeAdminProjects, demoOutcomes, demoTasks } from "./seed";
 
 /** Fills a fresh demo workspace with its seeded data. */
 export async function seedDemoWorkspace(ownerId: string, now = new Date()): Promise<void> {
@@ -10,14 +11,25 @@ export async function seedDemoWorkspace(ownerId: string, now = new Date()): Prom
   let tick = now.getTime() - 60 * minutes;
   const next = () => new Date((tick += 1000));
 
+  const projectIds = new Map<string, string>();
   for (const o of demoOutcomes) {
     const outcomeId = await createOutcome(ownerId, { title: o.title, why: o.why }, next());
     for (const title of o.projects) {
-      await createProject(ownerId, { title, why: "", home: { kind: "outcome", outcomeId } }, next());
+      projectIds.set(title, await createProject(ownerId, { title, why: "", home: { kind: "outcome", outcomeId } }, next()));
     }
   }
   for (const title of demoLifeAdminProjects) {
-    await createProject(ownerId, { title, why: "", home: { kind: "life-admin" } }, next());
+    projectIds.set(title, await createProject(ownerId, { title, why: "", home: { kind: "life-admin" } }, next()));
+  }
+
+  for (const t of demoTasks) {
+    const { id } = await addToInbox(ownerId, t.title, next());
+    await saveTask(
+      ownerId,
+      id,
+      { title: t.title, why: t.why, projectId: projectIds.get(t.project) ?? null, estimateMinutes: t.estimateMinutes, dueDate: null, dueKind: "soft", steps: [] },
+      "ready",
+    );
   }
 
   for (const [i, title] of demoInboxTitles.entries()) {

@@ -29,6 +29,13 @@
       "when": 1797334132026,
       "tag": "0003_boundaries",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797334300060,
+      "tag": "0004_task_details",
+      "breakpoints": true
     }
   ]
 }

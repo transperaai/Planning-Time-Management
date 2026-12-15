@@ -1,12 +1,36 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import Link from "next/link";
+import { createContext, use, useState, useTransition } from "react";
 import { moveProjectTo, saveOutcome, saveProject, type FormResult } from "@/app/plan/actions";
+import { formatEstimate } from "@/planning-engine";
+import { StatusBadge } from "./status-badge";
 
 type Home = { kind: "outcome"; outcomeId: string } | { kind: "life-admin" };
 type Project = { id: string; title: string; why: string; home: Home };
 type Outcome = { id: string; title: string; why: string; projects: Project[] };
 export type PlanView = { outcomes: Outcome[]; lifeAdmin: Project[] };
+export type PlanTask = { id: string; title: string; status: string; projectId: string | null; estimateMinutes: number | null };
+
+const TasksContext = createContext<PlanTask[]>([]);
+
+function ProjectTasks({ projectId, projectTitle }: { projectId: string; projectTitle: string }) {
+  const tasks = use(TasksContext).filter((t) => t.projectId === projectId);
+  if (!tasks.length) return null;
+  return (
+    <ul className="mt-1 space-y-1" aria-label={`Tasks in ${projectTitle}`}>
+      {tasks.map((t) => (
+        <li key={t.id} className="flex items-center gap-2 text-sm">
+          <StatusBadge status={t.status} />
+          <Link href={`/tasks/${t.id}`} className="hover:text-accent">
+            {t.title}
+          </Link>
+          {t.estimateMinutes && <span className="text-muted">{formatEstimate(t.estimateMinutes)}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 const homeValue = (home: Home) => (home.kind === "life-admin" ? "life-admin" : `outcome:${home.outcomeId}`);
 
@@ -125,6 +149,7 @@ function ProjectRow({ project, outcomes }: { project: Project; outcomes: Outcome
       <div className="min-w-0">
         <p>{project.title}</p>
         {project.why && <p className="text-sm text-muted">{project.why}</p>}
+        <ProjectTasks projectId={project.id} projectTitle={project.title} />
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <MoveProject project={project} outcomes={outcomes} />
@@ -208,9 +233,10 @@ function OutcomeCard({ outcome, outcomes }: { outcome: Outcome; outcomes: Outcom
   );
 }
 
-export function PlanBoard({ plan }: { plan: PlanView }) {
+export function PlanBoard({ plan, tasks = [] }: { plan: PlanView; tasks?: PlanTask[] }) {
   const [addingOutcome, setAddingOutcome] = useState(false);
   return (
+    <TasksContext value={tasks}>
     <div className="mt-8 space-y-5">
       {plan.outcomes.map((o) => (
         <OutcomeCard key={o.id} outcome={o} outcomes={plan.outcomes} />
@@ -242,5 +268,6 @@ export function PlanBoard({ plan }: { plan: PlanView }) {
         <ProjectList projects={plan.lifeAdmin} outcomes={plan.outcomes} home={{ kind: "life-admin" }} groupName="Life admin" />
       </section>
     </div>
+    </TasksContext>
   );
 }

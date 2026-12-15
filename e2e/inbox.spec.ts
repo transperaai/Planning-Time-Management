@@ -27,7 +27,7 @@ test("capture from any page with the shortcut, then see it at the top of the Inb
   await expect(box).toBeHidden();
 
   await page.getByRole("link", { name: /Inbox/ }).click();
-  await expect(page.getByText("7 items waiting")).toBeVisible(); // 5 seeded + 2 captured
+  await expect(page.getByText("9 items waiting")).toBeVisible(); // 7 seeded + 2 captured
   await expect(inboxItems(page).first()).toContainText("Call the accountant");
   await expect(inboxItems(page).nth(1)).toContainText("Email Sarah about the workshop");
 });
@@ -41,17 +41,17 @@ test("only a title is asked for, and a blank one isn't saved", async ({ page }) 
   await box.getByRole("textbox").press("Enter");
   await box.getByRole("textbox").press("Escape");
   await page.goto("/inbox");
-  await expect(page.getByText("5 items waiting")).toBeVisible();
+  await expect(page.getByText("7 items waiting")).toBeVisible();
 });
 
 test("delete an Inbox item", async ({ page }) => {
   await startDemo(page);
   await page.goto("/inbox");
-  await expect(inboxItems(page)).toHaveCount(5);
+  await expect(inboxItems(page)).toHaveCount(7);
   await page.getByRole("button", { name: "Delete Renew passport" }).click();
-  await expect(inboxItems(page)).toHaveCount(4);
+  await expect(inboxItems(page)).toHaveCount(6);
   await page.reload();
-  await expect(page.getByText("4 items waiting")).toBeVisible();
+  await expect(page.getByText("6 items waiting")).toBeVisible();
   await expect(page.getByText("Renew passport")).toHaveCount(0);
 });
 

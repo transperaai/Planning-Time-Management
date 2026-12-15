@@ -32,7 +32,7 @@ test("create an Outcome with a Why, add a Project under it, and one in Life admi
   await lifeAdmin.getByRole("button", { name: "+ Add project to Life admin" }).click();
   await lifeAdmin.getByLabel("Title").fill("Renew car registration");
   await lifeAdmin.getByRole("button", { name: "Add project" }).click();
-  await expect(lifeAdmin.getByRole("list")).toContainText("Renew car registration");
+  await expect(lifeAdmin.getByRole("list", { name: "Projects in Life admin" })).toContainText("Renew car registration");
 
   await page.reload();
   await expect(outcomeCard(page, "Write a book")).toContainText("Outline chapter one");

@@ -10,7 +10,7 @@ import { planningWeekOf } from "@/planning-engine";
 export const DEMO_TIME_ZONE = "Australia/Melbourne";
 
 export type DemoOutcome = { title: string; why: string; projects: string[] };
-export type DemoTask = { title: string; project: string; estimateMinutes: number | null; status: "Ready" };
+export type DemoTask = { title: string; project: string; estimateMinutes: number; why: string };
 
 export const demoOutcomes: DemoOutcome[] = [
   {
@@ -28,19 +28,20 @@ export const demoOutcomes: DemoOutcome[] = [
 export const demoLifeAdminProjects = ["Do my tax return", "Household admin"];
 
 export const demoTasks: DemoTask[] = [
-  { title: "Email Sarah about the workshop", project: "Set up a client pipeline", estimateMinutes: 45, status: "Ready" },
-  { title: "List ten warm leads", project: "Set up a client pipeline", estimateMinutes: 60, status: "Ready" },
-  { title: "Fix invoice template", project: "Life admin", estimateMinutes: 30, status: "Ready" },
-  { title: "Draft new homepage copy", project: "Refresh my website", estimateMinutes: 120, status: "Ready" },
+  { title: "List ten warm leads", project: "Set up a client pipeline", estimateMinutes: 60, why: "Pipeline starts with names." },
+  { title: "Fix invoice template", project: "Household admin", estimateMinutes: 30, why: "Get paid without the back-and-forth." },
+  { title: "Draft new homepage copy", project: "Refresh my website", estimateMinutes: 120, why: "Say clearly what I do." },
 ];
 
 /** Brain-dumped items waiting in the demo Inbox, oldest first. */
 export const demoInboxTitles = [
+  "Build my website",
   "Book car service",
   "Idea: podcast with Tom?",
   "Renew passport",
   "Ask church about the youth camp roster",
   "Look into a standing desk",
+  "Email Sarah about the workshop",
 ];
 
 /** A believable fake week of existing calendar events for the week containing `now`. */

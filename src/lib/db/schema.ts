@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 // ── Better Auth tables ──────────────────────────────────────────────────────
 
@@ -72,19 +72,6 @@ export const verification = pgTable(
 export const taskStatus = ["inbox", "ready", "scheduled", "done", "dropped", "someday"] as const;
 export type TaskStatus = (typeof taskStatus)[number];
 
-export const task = pgTable(
-  "task",
-  {
-    id: text("id").primaryKey(),
-    ownerId: text("owner_id").notNull(),
-    title: text("title").notNull(),
-    status: text("status", { enum: taskStatus }).notNull().default("inbox"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [index("task_owner_status_idx").on(t.ownerId, t.status, t.createdAt)],
-);
-
 export const outcomeStatus = ["active", "someday"] as const;
 
 export const outcome = pgTable(
@@ -136,3 +123,41 @@ export const boundaries = pgTable("boundaries", {
   workDays: integer("work_days").array().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const dueKind = ["hard", "soft"] as const;
+
+export const task = pgTable(
+  "task",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    title: text("title").notNull(),
+    status: text("status", { enum: taskStatus }).notNull().default("inbox"),
+    why: text("why").notNull().default(""),
+    projectId: text("project_id").references(() => project.id, { onDelete: "set null" }),
+    estimateMinutes: integer("estimate_minutes"),
+    /** Local calendar date, YYYY-MM-DD. */
+    dueDate: date("due_date", { mode: "string" }),
+    dueKind: text("due_kind", { enum: dueKind }).notNull().default("soft"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("task_owner_status_idx").on(t.ownerId, t.status, t.createdAt),
+    index("task_project_idx").on(t.projectId),
+  ],
+);
+
+export const step = pgTable(
+  "step",
+  {
+    id: text("id").primaryKey(),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => task.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    done: boolean("done").notNull().default(false),
+    position: integer("position").notNull(),
+  },
+  (t) => [index("step_task_idx").on(t.taskId, t.position)],
+);

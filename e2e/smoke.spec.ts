@@ -35,7 +35,7 @@ test("demo mode shows a banner and seeded data, and turns off again", async ({ p
   );
   await expect(page.getByText("Get more project work")).toBeVisible();
   await expect(page.getByText("Dentist")).toBeVisible();
-  await expect(page.getByText("Email Sarah about the workshop")).toBeVisible();
+  await expect(page.getByText("List ten warm leads")).toBeVisible();
 
   await page.getByRole("switch", { name: "Demo mode" }).click();
   await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
