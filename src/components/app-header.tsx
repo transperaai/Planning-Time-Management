@@ -27,6 +27,7 @@ export function AppHeader({ user, demo, inboxCount }: Props) {
             )}
           </NavLink>
           <NavLink href="/plan">Plan</NavLink>
+          <NavLink href="/boundaries">Boundaries</NavLink>
         </nav>
         <div className="flex items-center gap-4 text-sm">
           <OpenCaptureButton />

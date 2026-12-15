@@ -22,6 +22,13 @@
       "when": 1797333921845,
       "tag": "0002_outcomes_projects",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797334132026,
+      "tag": "0003_boundaries",
+      "breakpoints": true
     }
   ]
 }
