@@ -9,7 +9,7 @@ import {
   sendToSomedayAction,
   splitTaskAction,
 } from "@/app/tasks/actions";
-import { formatEstimate, MAX_TASK_MINUTES, parseEstimate, readyProblems, suggestSplit } from "@/planning-engine";
+import { formatBufferedEstimate, formatEstimate, MAX_TASK_MINUTES, parseEstimate, readyProblems, suggestSplit } from "@/planning-engine";
 import { StatusBadge } from "./status-badge";
 
 type Step = { key: string; text: string; done: boolean };
@@ -32,7 +32,7 @@ const quiet = "text-sm text-muted hover:text-foreground";
 let keySeq = 0;
 const newKey = () => `new-${++keySeq}`;
 
-export function TaskEditor({ task, projects }: { task: EditableTask; projects: ProjectOption[] }) {
+export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTask; projects: ProjectOption[]; bufferPercent: number }) {
   const [title, setTitle] = useState(task.title);
   const [why, setWhy] = useState(task.why);
   const [projectId, setProjectId] = useState(task.projectId ?? "");
@@ -146,7 +146,7 @@ export function TaskEditor({ task, projects }: { task: EditableTask; projects: P
             {estimateInvalid
               ? "Try something like 45m, 1h or 1h30."
               : estimateMinutes
-                ? `${formatEstimate(estimateMinutes)}. Keep Tasks to 3 hours or less.`
+                ? `${formatBufferedEstimate(estimateMinutes, bufferPercent)}. Keep Tasks to 3 hours or less.`
                 : "Keep Tasks to 3 hours or less."}
           </span>
         </label>

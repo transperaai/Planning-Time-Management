@@ -1,9 +1,10 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, eq, gte, isNull, lt } from "drizzle-orm";
-import { checkPlacement, type OverrideKind } from "@/planning-engine";
+import { bufferedMinutes, checkPlacement, type OverrideKind } from "@/planning-engine";
 import { getBoundaries } from "./boundaries";
 import { calendarFor, rememberPlannedCalendar } from "./calendar";
+import { getCapacitySettings } from "./capacity";
 import { getDb, schema } from "./db";
 import type { Workspace } from "./workspace";
 
@@ -40,11 +41,6 @@ export async function listScheduledBlocks(ownerId: string, range: { start: Date;
   return rows.map((r) => ({ ...r, estimateMinutes: r.estimateMinutes ?? 0 }));
 }
 
-/** How long a Task's block is. Buffer arrives in ticket 09; until then it's the Estimate (1×). */
-export function blockMinutes(estimateMinutes: number): number {
-  return estimateMinutes;
-}
-
 type PlaceInput = { taskId: string; start: Date; overrideReason?: string };
 
 /**
@@ -66,7 +62,10 @@ export async function placeTask(workspace: Workspace, input: PlaceInput): Promis
   if (!t.estimateMinutes) return { ok: false, message: "This Task needs an Estimate first." };
 
   const start = new Date(Math.round(input.start.getTime() / 60_000) * 60_000);
-  const end = new Date(start.getTime() + blockMinutes(t.estimateMinutes) * 60_000);
+  const { bufferPercent } = await getCapacitySettings(ownerId);
+  // A move keeps the block's length (it may have been booked under an older Buffer, or stretched in Google).
+  const length = existing ? existing.end.getTime() - existing.start.getTime() : bufferedMinutes(t.estimateMinutes, bufferPercent) * 60_000;
+  const end = new Date(start.getTime() + length);
   const boundaries = await getBoundaries(ownerId);
   const placement = checkPlacement(boundaries, { start, end });
 

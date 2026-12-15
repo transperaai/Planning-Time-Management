@@ -12,7 +12,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: "off",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // Tall enough that a whole day of the week grid fits on screen while dragging.
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 1000 } } }],
   webServer: {
     // A production build against a throwaway embedded database, with dummy Google
     // credentials so the sign-in button is live (tests never complete a Google sign-in).

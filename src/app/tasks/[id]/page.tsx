@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { TaskEditor, type ProjectOption } from "@/components/task-editor";
+import { getCapacitySettings } from "@/lib/capacity";
 import { getPlan } from "@/lib/plan";
 import { getTask } from "@/lib/tasks";
 import { openWorkspace } from "@/lib/open-workspace";
@@ -12,7 +13,11 @@ export const metadata: Metadata = { title: "Task · Planner" };
 export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
   const { id } = await params;
   const workspace = await openWorkspace();
-  const [task, plan] = await Promise.all([getTask(workspace.ownerId, id), getPlan(workspace.ownerId)]);
+  const [task, plan, capacity] = await Promise.all([
+    getTask(workspace.ownerId, id),
+    getPlan(workspace.ownerId),
+    getCapacitySettings(workspace.ownerId),
+  ]);
   if (!task) notFound();
 
   const projects: ProjectOption[] = [
@@ -25,7 +30,7 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
       <Link href="/inbox" className="text-sm text-muted hover:text-foreground">
         ← Inbox
       </Link>
-      <TaskEditor key={task.id} task={task} projects={projects} />
+      <TaskEditor key={task.id} task={task} projects={projects} bufferPercent={capacity.bufferPercent} />
     </AppShell>
   );
 }
