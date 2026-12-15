@@ -1,13 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, eq, gte, lt } from "drizzle-orm";
+import { and, eq, gte, isNull, lt } from "drizzle-orm";
 import { checkPlacement, type OverrideKind } from "@/planning-engine";
 import { getBoundaries } from "./boundaries";
 import { calendarFor, rememberPlannedCalendar } from "./calendar";
 import { getDb, schema } from "./db";
 import type { Workspace } from "./workspace";
 
-const { task, scheduledBlock, override } = schema;
+const { task, scheduledBlock, override, syncNotice } = schema;
 
 export class ScheduleError extends Error {}
 
@@ -83,6 +83,7 @@ export async function placeTask(workspace: Workspace, input: PlaceInput): Promis
   if (existing) {
     await gateway.movePlannedEvent(calendarId, existing.calendarEventId, { start, end, timeZone: boundaries.timeZone });
     await db.update(scheduledBlock).set({ start, end, updatedAt: now }).where(eq(scheduledBlock.id, existing.id));
+    await clearWallQuestions(t.id);
   } else {
     const eventId = await gateway.createPlannedEvent(calendarId, {
       title: t.title,
@@ -130,4 +131,13 @@ export async function unscheduleTask(workspace: Workspace, taskId: string): Prom
     await tx.delete(scheduledBlock).where(eq(scheduledBlock.id, block.id));
     await tx.update(task).set({ status: "ready", updatedAt: new Date() }).where(eq(task.id, taskId));
   });
+  await clearWallQuestions(taskId);
+}
+
+/** Once a block is moved or removed in the app, a pending "why is this in a Wall?" no longer applies. */
+async function clearWallQuestions(taskId: string): Promise<void> {
+  const db = await getDb();
+  await db
+    .delete(syncNotice)
+    .where(and(eq(syncNotice.taskId, taskId), eq(syncNotice.kind, "moved-into-wall"), isNull(syncNotice.resolvedAt)));
 }

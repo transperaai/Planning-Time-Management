@@ -3,12 +3,12 @@ import { AppShell } from "@/components/app-shell";
 import { PlanBoard } from "@/components/plan-board";
 import { getPlan } from "@/lib/plan";
 import { listTasks } from "@/lib/tasks";
-import { requireWorkspace } from "@/lib/workspace";
+import { openWorkspace } from "@/lib/open-workspace";
 
 export const metadata: Metadata = { title: "Plan · Planner" };
 
 export default async function PlanPage() {
-  const workspace = await requireWorkspace();
+  const workspace = await openWorkspace();
   const [plan, tasks] = await Promise.all([
     getPlan(workspace.ownerId),
     listTasks(workspace.ownerId, ["inbox", "ready", "scheduled", "someday"]),

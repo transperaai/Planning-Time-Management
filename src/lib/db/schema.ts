@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 // ── Better Auth tables ──────────────────────────────────────────────────────
 
@@ -206,5 +206,39 @@ export const override = pgTable(
 export const calendarSettings = pgTable("calendar_settings", {
   ownerId: text("owner_id").primaryKey(),
   plannedCalendarId: text("planned_calendar_id"),
+  /** Google's incremental sync token for the Planned calendar. Null means "do a full list next time". */
+  plannedSyncToken: text("planned_sync_token"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Demo mode's pretend Google calendar, kept between requests so changes made
+ * "in Google" (the demo-only buttons) survive until the next sync.
+ */
+export const demoCalendar = pgTable("demo_calendar", {
+  ownerId: text("owner_id").primaryKey(),
+  state: jsonb("state").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const syncNoticeKind = ["removed", "moved-into-wall"] as const;
+
+/** Something that changed in Google that the person should know about, or answer. */
+export const syncNotice = pgTable(
+  "sync_notice",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    taskId: text("task_id").references(() => task.id, { onDelete: "cascade" }),
+    taskTitle: text("task_title").notNull(),
+    kind: text("kind", { enum: syncNoticeKind }).notNull(),
+    /** For moved-into-wall: which Wall, and what kind of Override it needs. */
+    wallLabel: text("wall_label"),
+    overrideKind: text("override_kind", { enum: overrideKind }),
+    start: timestamp("start", { withTimezone: true }),
+    end: timestamp("end", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (t) => [index("sync_notice_owner_idx").on(t.ownerId, t.resolvedAt)],
+);

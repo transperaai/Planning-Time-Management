@@ -5,13 +5,13 @@ import { AppShell } from "@/components/app-shell";
 import { TaskEditor, type ProjectOption } from "@/components/task-editor";
 import { getPlan } from "@/lib/plan";
 import { getTask } from "@/lib/tasks";
-import { requireWorkspace } from "@/lib/workspace";
+import { openWorkspace } from "@/lib/open-workspace";
 
 export const metadata: Metadata = { title: "Task · Planner" };
 
 export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
   const { id } = await params;
-  const workspace = await requireWorkspace();
+  const workspace = await openWorkspace();
   const [task, plan] = await Promise.all([getTask(workspace.ownerId, id), getPlan(workspace.ownerId)]);
   if (!task) notFound();
 

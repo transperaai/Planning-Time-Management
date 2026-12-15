@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { calendarGatewayFor, fakeCalendarState, FakeCalendarGateway, NotOurEventError, type BusyBlock } from "./index";
+import { calendarGatewayFor, fakeCalendarState, FakeCalendarGateway, NotOurEventError, restoreFakeCalendar, storeFakeCalendar, type BusyBlock } from "./index";
 
 const at = (iso: string) => new Date(iso);
 const block = (id: string, start: string, end: string): BusyBlock => ({
@@ -85,5 +85,44 @@ describe("Planned calendar (fake)", () => {
     await expect(gateway.deletePlannedEvent(cal, "dentist")).rejects.toBeInstanceOf(NotOurEventError);
     await expect(gateway.createPlannedEvent("someone-elses-calendar", { title: "x", start: at("2026-12-18T00:00:00Z"), end: at("2026-12-18T01:00:00Z"), timeZone: zone })).rejects.toThrow();
     expect(await gateway.listBusy({ start: at("2026-12-16T00:00:00Z"), end: at("2026-12-18T00:00:00Z") })).toEqual([dentist]);
+  });
+});
+
+describe("Planned changes (fake)", () => {
+  const zone = "Australia/Melbourne";
+
+  it("lists everything without a token, then only what changed since", async () => {
+    const gateway = new FakeCalendarGateway([]);
+    const cal = await gateway.ensurePlannedCalendar(zone);
+    const a = await gateway.createPlannedEvent(cal, { title: "A", start: at("2026-12-17T03:00:00Z"), end: at("2026-12-17T04:00:00Z"), timeZone: zone });
+    const b = await gateway.createPlannedEvent(cal, { title: "B", start: at("2026-12-17T05:00:00Z"), end: at("2026-12-17T06:00:00Z"), timeZone: zone });
+
+    const full = await gateway.listPlannedChanges(cal, null);
+    if (full.expired) throw new Error("unexpected");
+    expect(full.changes.map((c) => c.eventId).sort()).toEqual([a, b].sort());
+
+    gateway.externalMove(a, at("2026-12-18T03:00:00Z"), at("2026-12-18T04:00:00Z"));
+    gateway.externalDelete(b);
+    const next = await gateway.listPlannedChanges(cal, full.nextSyncToken);
+    expect(next).toEqual({
+      expired: false,
+      nextSyncToken: expect.any(String),
+      changes: [
+        { eventId: a, kind: "present", start: at("2026-12-18T03:00:00Z"), end: at("2026-12-18T04:00:00Z") },
+        { eventId: b, kind: "deleted" },
+      ],
+    });
+
+    gateway.expireSyncTokens();
+    expect(await gateway.listPlannedChanges(cal, next.expired ? null : next.nextSyncToken)).toEqual({ expired: true });
+  });
+
+  it("survives being stored and restored", async () => {
+    const gateway = new FakeCalendarGateway([]);
+    const cal = await gateway.ensurePlannedCalendar(zone);
+    await gateway.createPlannedEvent(cal, { title: "A", start: at("2026-12-17T03:00:00Z"), end: at("2026-12-17T04:00:00Z"), timeZone: zone });
+    const stored = JSON.parse(JSON.stringify(storeFakeCalendar(gateway.state)));
+    const restored = new FakeCalendarGateway(restoreFakeCalendar(stored, []));
+    expect(await restored.listPlannedChanges(cal, null)).toEqual(await gateway.listPlannedChanges(cal, null));
   });
 });

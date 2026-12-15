@@ -2,9 +2,16 @@ import { FakeCalendarGateway, type FakeCalendarState } from "./fake";
 import { GoogleCalendarGateway } from "./google";
 import type { CalendarGateway } from "./types";
 
-export type { BusyBlock, CalendarGateway, PlannedEventInput, TimeRange } from "./types";
+export type { BusyBlock, CalendarGateway, PlannedChange, PlannedChanges, PlannedEventInput, TimeRange } from "./types";
 export { NotOurEventError } from "./types";
-export { FakeCalendarGateway, fakeCalendarState, type FakeCalendarState } from "./fake";
+export {
+  FakeCalendarGateway,
+  fakeCalendarState,
+  restoreFakeCalendar,
+  storeFakeCalendar,
+  type FakeCalendarState,
+  type StoredFakeCalendar,
+} from "./fake";
 
 export type GatewayContext =
   | { demo: true; fake: FakeCalendarState }

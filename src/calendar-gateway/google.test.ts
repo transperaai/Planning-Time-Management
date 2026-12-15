@@ -107,3 +107,52 @@ describe("Google gateway writes", () => {
     expect(calls.filter((c) => c.method === "PATCH" || c.method === "DELETE").map((c) => c.method)).toEqual(["PATCH", "DELETE"]);
   });
 });
+
+describe("Google gateway listPlannedChanges", () => {
+  it("does a full list without a token, then follows pages and reports deletions", async () => {
+    const seen: URL[] = [];
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      seen.push(url);
+      if (url.searchParams.get("syncToken") === "tok-1") {
+        if (!url.searchParams.get("pageToken")) {
+          return Response.json({
+            items: [{ id: "a", start: { dateTime: "2026-12-17T13:00:00+11:00" }, end: { dateTime: "2026-12-17T14:00:00+11:00" } }],
+            nextPageToken: "p2",
+          });
+        }
+        return Response.json({ items: [{ id: "b", status: "cancelled" }], nextSyncToken: "tok-2" });
+      }
+      return Response.json({
+        items: [{ id: "a", start: { dateTime: "2026-12-16T10:00:00+11:00" }, end: { dateTime: "2026-12-16T11:00:00+11:00" } }],
+        nextSyncToken: "tok-1",
+      });
+    });
+    const gateway = new GoogleCalendarGateway(async () => "token-123", { fetchImpl: fetchImpl as unknown as typeof fetch });
+
+    const first = await gateway.listPlannedChanges("planned-cal", null);
+    expect(first).toEqual({
+      expired: false,
+      nextSyncToken: "tok-1",
+      changes: [{ eventId: "a", kind: "present", start: new Date("2026-12-15T23:00:00Z"), end: new Date("2026-12-16T00:00:00Z") }],
+    });
+    expect(seen[0].searchParams.get("singleEvents")).toBe("true");
+
+    const next = await gateway.listPlannedChanges("planned-cal", "tok-1");
+    expect(next).toEqual({
+      expired: false,
+      nextSyncToken: "tok-2",
+      changes: [
+        { eventId: "a", kind: "present", start: new Date("2026-12-17T02:00:00Z"), end: new Date("2026-12-17T03:00:00Z") },
+        { eventId: "b", kind: "deleted" },
+      ],
+    });
+    expect(seen[2].searchParams.get("pageToken")).toBe("p2");
+  });
+
+  it("reports an expired token (410 Gone) so the caller can start over", async () => {
+    const fetchImpl = vi.fn(async () => new Response("gone", { status: 410 }));
+    const gateway = new GoogleCalendarGateway(async () => "token-123", { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(await gateway.listPlannedChanges("planned-cal", "old")).toEqual({ expired: true });
+  });
+});

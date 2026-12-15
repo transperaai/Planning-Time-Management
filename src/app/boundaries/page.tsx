@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell";
 import { BoundariesEditor } from "@/components/boundaries-editor";
 import { getBoundaries } from "@/lib/boundaries";
-import { requireWorkspace } from "@/lib/workspace";
+import { openWorkspace } from "@/lib/open-workspace";
 
 export const metadata: Metadata = { title: "Boundaries · Planner" };
 
 export default async function BoundariesPage() {
-  const workspace = await requireWorkspace();
+  const workspace = await openWorkspace();
   const template = await getBoundaries(workspace.ownerId);
   return (
     <AppShell workspace={workspace}>
