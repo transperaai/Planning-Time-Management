@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useOptimistic, useTransition } from "react";
 import { deleteFromInbox } from "@/app/inbox/actions";
+import { StatusBadge } from "./status-badge";
 
-type Item = { id: string; title: string; createdAt: string };
+type Item = { id: string; title: string; createdAt: string; detail: string | null };
 
 function ago(iso: string): string {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
@@ -34,8 +36,12 @@ export function InboxList({ items }: { items: Item[] }) {
     <ul className="mt-6 divide-y divide-line rounded-2xl border border-line bg-card" aria-label="Inbox items">
       {visible.map((item) => (
         <li key={item.id} className="group flex items-center justify-between gap-3 px-5 py-3">
-          <span className="min-w-0 break-words">{item.title}</span>
+          <Link href={`/tasks/${item.id}`} className="min-w-0 break-words hover:text-accent">
+            {item.title}
+            {item.detail && <span className="text-sm text-muted"> · {item.detail}</span>}
+          </Link>
           <span className="flex shrink-0 items-center gap-3 text-sm text-muted">
+            <StatusBadge status="inbox" />
             <time dateTime={item.createdAt} suppressHydrationWarning>
               {ago(item.createdAt)}
             </time>
