@@ -92,6 +92,13 @@
       "when": 1797338102684,
       "tag": "0012_ritual",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797339175605,
+      "tag": "0013_buffer_suggestion",
+      "breakpoints": true
     }
   ]
 }

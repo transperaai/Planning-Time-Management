@@ -85,12 +85,12 @@ export type DemoHistoryTask = {
 /** A typical past week, repeated for the last few weeks so Insight and Review have a month to show. */
 export const demoHistoryWeek: DemoHistoryTask[] = [
   { day: 0, hour: 10, project: "Set up a client pipeline", title: "Follow up two warm leads", estimateMinutes: 60, actualMinutes: 95 },
-  { day: 1, hour: 11, project: "Refresh my website", title: "Write a case study", estimateMinutes: 120, actualMinutes: 190 },
-  { day: 2, hour: 10, project: "Set up a client pipeline", title: "Send a proposal", estimateMinutes: 60, actualMinutes: 80 },
-  { day: 2, hour: 13, project: "Do my tax return", title: "Sort tax receipts", estimateMinutes: 60, actualMinutes: 75 },
-  { day: 3, hour: 13, project: "Household admin", title: "Pay bills and file paperwork", estimateMinutes: 30, actualMinutes: 45 },
-  { day: 3, hour: 15, project: "Household admin", title: "Errands and bookings", estimateMinutes: 60, actualMinutes: 120 },
-  { day: 4, hour: 7, project: "Run a 10k", title: "Long run", estimateMinutes: 60, actualMinutes: 60 },
+  { day: 1, hour: 11, project: "Refresh my website", title: "Write a case study", estimateMinutes: 120, actualMinutes: 200 },
+  { day: 2, hour: 10, project: "Set up a client pipeline", title: "Send a proposal", estimateMinutes: 60, actualMinutes: 110 },
+  { day: 2, hour: 13, project: "Do my tax return", title: "Sort tax receipts", estimateMinutes: 60, actualMinutes: 100 },
+  { day: 3, hour: 13, project: "Household admin", title: "Pay bills and file paperwork", estimateMinutes: 30, actualMinutes: 50 },
+  { day: 3, hour: 15, project: "Household admin", title: "Errands and bookings", estimateMinutes: 60, actualMinutes: 130 },
+  { day: 4, hour: 7, project: "Run a 10k", title: "Long run", estimateMinutes: 60, actualMinutes: 80 },
   { day: 4, hour: 11, project: "Morning reading plan", title: "Reading plan: catch up", estimateMinutes: 30, actualMinutes: null },
 ];
 

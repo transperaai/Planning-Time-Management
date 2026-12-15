@@ -6,6 +6,7 @@ import { InboxTriage, RitualNav, RitualStepper } from "@/components/ritual";
 import { HoursLeftBar, MinimumsMeter } from "@/components/week-meters";
 import { WeekView } from "@/components/week-view";
 import { WeeklyReviewBody } from "@/components/weekly-review";
+import { BufferSuggestionPanel } from "@/components/buffer-suggestion-panel";
 import { getBoundaries } from "@/lib/boundaries";
 import { listInbox } from "@/lib/inbox";
 import { openWorkspace } from "@/lib/open-workspace";
@@ -121,6 +122,7 @@ async function ReviewStep({ ownerId }: { ownerId: string }) {
   return (
     <>
       <p className="mt-1 text-muted">How this week really went. Nothing to fix here; just notice.</p>
+      <BufferSuggestionPanel ownerId={ownerId} />
       <WeeklyReviewBody review={review} isThisWeek />
     </>
   );

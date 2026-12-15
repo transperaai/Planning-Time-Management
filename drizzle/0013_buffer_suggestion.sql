@@ -1,0 +1,1 @@
+ALTER TABLE "capacity_settings" ADD COLUMN "buffer_suggestion_ignored" integer;

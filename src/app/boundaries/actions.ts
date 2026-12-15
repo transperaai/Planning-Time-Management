@@ -7,6 +7,7 @@ import type { BoundariesTemplate, CapacitySettings, IsoWeekday, Minimums, Ritual
 import { saveMinimums } from "@/lib/protected";
 import { saveCapacitySettings } from "@/lib/capacity";
 import { saveRitualReminder } from "@/lib/ritual";
+import { acceptBufferSuggestion, ignoreBufferSuggestion } from "@/lib/buffer-tuning";
 
 export type SaveBoundariesResult = { ok: true } | { ok: false; problems: string[] };
 
@@ -56,4 +57,17 @@ export async function saveRitualReminderAction(input: RitualReminder): Promise<S
   if (problems.length) return { ok: false, problems };
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+export async function acceptBufferSuggestionAction(): Promise<{ ok: boolean }> {
+  const { ownerId } = await requireWorkspace();
+  const result = await acceptBufferSuggestion(ownerId);
+  revalidatePath("/", "layout");
+  return result;
+}
+
+export async function ignoreBufferSuggestionAction(): Promise<void> {
+  const { ownerId } = await requireWorkspace();
+  await ignoreBufferSuggestion(ownerId);
+  revalidatePath("/", "layout");
 }
