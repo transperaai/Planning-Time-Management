@@ -70,3 +70,40 @@ export function demoCalendarEvents(now: Date, timeZone = DEMO_TIME_ZONE): BusyBl
     event("demo-5", "Personal", "Lunch with Mum", at(5, 12), at(5, 14)),
   ];
 }
+
+export type DemoHistoryTask = {
+  /** 0 = Monday. */
+  day: number;
+  hour: number;
+  project: string;
+  title: string;
+  estimateMinutes: number;
+  /** Null: ticked done without logging the time. */
+  actualMinutes: number | null;
+};
+
+/** A typical past week, repeated for the last few weeks so Insight and Review have a month to show. */
+export const demoHistoryWeek: DemoHistoryTask[] = [
+  { day: 0, hour: 10, project: "Set up a client pipeline", title: "Follow up two warm leads", estimateMinutes: 60, actualMinutes: 95 },
+  { day: 1, hour: 11, project: "Refresh my website", title: "Write a case study", estimateMinutes: 120, actualMinutes: 190 },
+  { day: 2, hour: 10, project: "Set up a client pipeline", title: "Send a proposal", estimateMinutes: 60, actualMinutes: 80 },
+  { day: 2, hour: 13, project: "Do my tax return", title: "Sort tax receipts", estimateMinutes: 60, actualMinutes: 75 },
+  { day: 3, hour: 13, project: "Household admin", title: "Pay bills and file paperwork", estimateMinutes: 30, actualMinutes: 45 },
+  { day: 3, hour: 15, project: "Household admin", title: "Errands and bookings", estimateMinutes: 60, actualMinutes: 120 },
+  { day: 4, hour: 7, project: "Run a 10k", title: "Long run", estimateMinutes: 60, actualMinutes: 60 },
+  { day: 4, hour: 11, project: "Morning reading plan", title: "Reading plan: catch up", estimateMinutes: 30, actualMinutes: null },
+];
+
+/** How many past weeks get history. */
+export const DEMO_HISTORY_WEEKS = 5;
+/** Which past week (1 = last week) had only one Play block. */
+export const DEMO_SHORT_PLAY_WEEK = 3;
+/** Last week also had a Saturday rescue job, placed with an Override. */
+export const demoWeekendRescue: DemoHistoryTask = {
+  day: 5,
+  hour: 10,
+  project: "Set up a client pipeline",
+  title: "Fix a client's broken contact form",
+  estimateMinutes: 60,
+  actualMinutes: 90,
+};
