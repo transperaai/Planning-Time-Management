@@ -5,13 +5,15 @@ import { useState, useTransition } from "react";
 import {
   deleteTaskAction,
   markReadyAction,
+  reopenTaskAction,
   saveTaskAction,
   sendToSomedayAction,
   splitTaskAction,
 } from "@/app/tasks/actions";
 import type { GateDecision } from "@/lib/gate";
-import { formatBufferedEstimate, formatEstimate, type Gate, MAX_TASK_MINUTES, parseEstimate, readyProblems, suggestSplit } from "@/planning-engine";
+import { formatBufferedEstimate, formatEstimate, formatEstimateVsActual, type Gate, MAX_TASK_MINUTES, parseEstimate, readyProblems, suggestSplit } from "@/planning-engine";
 import { CapacityGate, gateLine } from "./capacity-gate";
+import { DonePrompt } from "./done-prompt";
 import { StatusBadge } from "./status-badge";
 
 type Step = { key: string; text: string; done: boolean };
@@ -25,6 +27,7 @@ export type EditableTask = {
   estimateMinutes: number | null;
   dueDate: string | null;
   dueKind: "hard" | "soft";
+  actualMinutes: number | null;
   steps: { id: string; text: string; done: boolean }[];
 };
 
@@ -54,7 +57,9 @@ export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTa
   const estimateInvalid = estimateText.trim() !== "" && estimateMinutes === null;
   const problems = readyProblems({ projectId: projectId || null, estimateMinutes });
   const tooBig = problems.some((p) => p.code === "too-big");
-  const isReady = task.status === "ready";
+  const processed = task.status !== "inbox";
+  const canMarkDone = task.status === "ready" || task.status === "scheduled";
+  const [ticking, setTicking] = useState(false);
 
   const input = () => ({
     title,
@@ -141,6 +146,23 @@ export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTa
         />
         <StatusBadge status={task.status} />
       </div>
+      {task.status === "done" && (
+        <p className="-mt-3 flex flex-wrap items-center gap-3 text-sm">
+          <span aria-label="Estimate and actual time">{formatEstimateVsActual(task.estimateMinutes, task.actualMinutes) || "Done"}</span>
+          <button type="button" className="text-accent hover:underline" onClick={() => setTicking(true)}>
+            {task.actualMinutes ? "Change actual time" : "Add actual time"}
+          </button>
+          <button
+            type="button"
+            className={quiet}
+            onClick={() => startTransition(async () => {
+              await reopenTaskAction(task.id);
+            })}
+          >
+            Not done yet
+          </button>
+        </p>
+      )}
 
       <div className="grid gap-5 md:grid-cols-2">
         <label className="block">
@@ -305,7 +327,7 @@ export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTa
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          {!isReady && (
+          {!processed && (
             <button
               type="button"
               disabled={pending || problems.length > 0 || estimateInvalid}
@@ -316,6 +338,16 @@ export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTa
               Mark Ready
             </button>
           )}
+          {canMarkDone && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => setTicking(true)}
+              className="rounded-lg bg-accent px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50"
+            >
+              Mark done
+            </button>
+          )}
           <button
             type="button"
             disabled={pending || estimateInvalid}
@@ -324,7 +356,7 @@ export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTa
           >
             Save
           </button>
-          {!isReady && problems.length > 0 && !tooBig && (
+          {!processed && problems.length > 0 && !tooBig && (
             <span className="text-sm text-muted">To mark Ready: {problems.map((p) => p.message.toLowerCase()).join(" and ")}.</span>
           )}
           <span className="flex-1" />
@@ -335,6 +367,18 @@ export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTa
             Delete
           </button>
         </div>
+        {ticking && (
+          <DonePrompt
+            taskId={task.id}
+            title={title}
+            estimateMinutes={task.estimateMinutes}
+            actualMinutes={task.actualMinutes}
+            onClose={(done) => {
+              setTicking(false);
+              if (done) setMessage({ text: "Done. Logged for your weekly review.", error: false });
+            }}
+          />
+        )}
         {gate && estimateMinutes && dueDate && (
           <CapacityGate
             gate={gate}

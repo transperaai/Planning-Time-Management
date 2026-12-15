@@ -21,6 +21,7 @@ export {
 export {
   MAX_TASK_MINUTES,
   formatEstimate,
+  formatEstimateVsActual,
   parseEstimate,
   readyProblems,
   suggestSplit,

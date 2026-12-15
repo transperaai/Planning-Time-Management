@@ -24,6 +24,9 @@ export type ScheduledBlockView = {
   start: Date;
   end: Date;
   estimateMinutes: number;
+  /** Done Tasks keep their block as a record of the past. */
+  done: boolean;
+  actualMinutes: number | null;
 };
 
 export async function listScheduledBlocks(ownerId: string, range: { start: Date; end: Date }): Promise<ScheduledBlockView[]> {
@@ -35,11 +38,13 @@ export async function listScheduledBlocks(ownerId: string, range: { start: Date;
       start: scheduledBlock.start,
       end: scheduledBlock.end,
       estimateMinutes: task.estimateMinutes,
+      status: task.status,
+      actualMinutes: task.actualMinutes,
     })
     .from(scheduledBlock)
     .innerJoin(task, eq(task.id, scheduledBlock.taskId))
     .where(and(eq(scheduledBlock.ownerId, ownerId), lt(scheduledBlock.start, range.end), gte(scheduledBlock.end, range.start)));
-  return rows.map((r) => ({ ...r, estimateMinutes: r.estimateMinutes ?? 0 }));
+  return rows.map(({ status, ...r }) => ({ ...r, estimateMinutes: r.estimateMinutes ?? 0, done: status === "done" }));
 }
 
 type PlaceInput = { taskId: string; start: Date; overrideReason?: string };
@@ -59,6 +64,7 @@ export async function placeTask(workspace: Workspace, input: PlaceInput): Promis
   if (!row) return { ok: false, message: "That Task doesn't exist any more." };
   const t = row.task;
   const existing = row.scheduled_block;
+  if (t.status === "done") return { ok: false, message: "That one's done. Its block stays as a record." };
   if (!existing && t.status !== "ready") return { ok: false, message: "Only Ready Tasks can go on the calendar." };
   if (!t.estimateMinutes) return { ok: false, message: "This Task needs an Estimate first." };
 

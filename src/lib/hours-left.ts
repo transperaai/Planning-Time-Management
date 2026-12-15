@@ -27,7 +27,8 @@ export async function hoursLeft(workspace: Workspace, now = new Date()): Promise
     }
     // Play and Faith blocks in work hours take that time too.
     busy = [...busy, ...(await listProtectedBlocks(workspace.ownerId, week))];
-    const scheduled = await listScheduledBlocks(workspace.ownerId, week);
+    // Work already done frees its time.
+    const scheduled = (await listScheduledBlocks(workspace.ownerId, week)).filter((b) => !b.done);
     return weekCapacity({ boundaries, settings, weekOf, busy, scheduled, now });
   };
 

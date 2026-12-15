@@ -12,7 +12,7 @@ export default async function PlanPage() {
   const workspace = await openWorkspace();
   const [plan, tasks, outcomeCap] = await Promise.all([
     getPlan(workspace.ownerId),
-    listTasks(workspace.ownerId, ["inbox", "ready", "scheduled", "someday"]),
+    listTasks(workspace.ownerId, ["inbox", "ready", "scheduled", "someday", "done"]),
     getOutcomeCap(workspace.ownerId),
   ]);
   return (

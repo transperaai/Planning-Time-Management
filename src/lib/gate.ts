@@ -58,7 +58,7 @@ export async function planningInputs(workspace: Workspace, until: string, skip: 
       .select({ taskId: scheduledBlock.taskId, title: task.title, start: scheduledBlock.start, end: scheduledBlock.end })
       .from(scheduledBlock)
       .innerJoin(task, eq(task.id, scheduledBlock.taskId))
-      .where(and(eq(scheduledBlock.ownerId, ownerId), gt(scheduledBlock.end, now))),
+      .where(and(eq(scheduledBlock.ownerId, ownerId), gt(scheduledBlock.end, now), ne(task.status, "done"))),
     db
       .select({ id: task.id, title: task.title, estimateMinutes: task.estimateMinutes, dueDate: task.dueDate })
       .from(task)

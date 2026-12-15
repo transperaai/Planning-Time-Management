@@ -14,14 +14,21 @@ import {
 } from "@/app/plan/actions";
 import type { ActiveOutcome, CapChoice } from "@/lib/someday";
 import { OutcomeCapDialog, ParkConfirmDialog, parkConsequences, usePreview } from "./outcome-cap-dialog";
-import { formatEstimate } from "@/planning-engine";
+import { formatEstimate, formatEstimateVsActual } from "@/planning-engine";
 import { StatusBadge } from "./status-badge";
 
 type Home = { kind: "outcome"; outcomeId: string } | { kind: "life-admin" };
 type Project = { id: string; title: string; why: string; home: Home };
 type Outcome = { id: string; title: string; why: string; projects: Project[] };
 export type PlanView = { outcomes: Outcome[]; lifeAdmin: Project[] };
-export type PlanTask = { id: string; title: string; status: string; projectId: string | null; estimateMinutes: number | null };
+export type PlanTask = {
+  id: string;
+  title: string;
+  status: string;
+  projectId: string | null;
+  estimateMinutes: number | null;
+  actualMinutes?: number | null;
+};
 
 const TasksContext = createContext<PlanTask[]>([]);
 
@@ -36,7 +43,11 @@ function ProjectTasks({ projectId, projectTitle }: { projectId: string; projectT
           <Link href={`/tasks/${t.id}`} className="hover:text-accent">
             {t.title}
           </Link>
-          {t.estimateMinutes && <span className="text-muted">{formatEstimate(t.estimateMinutes)}</span>}
+          {t.status === "done" ? (
+            <span className="text-muted">{formatEstimateVsActual(t.estimateMinutes, t.actualMinutes ?? null)}</span>
+          ) : (
+            t.estimateMinutes && <span className="text-muted">{formatEstimate(t.estimateMinutes)}</span>
+          )}
         </li>
       ))}
     </ul>
