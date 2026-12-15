@@ -5,7 +5,8 @@ import { SignInScreen } from "@/components/sign-in-screen";
 import { googleSignInConfigured } from "@/lib/auth";
 import { greetingFor } from "@/lib/greeting";
 import { getViewer } from "@/lib/viewer";
-import { ownerIdFor } from "@/lib/workspace";
+import { syncPlannedQuietly } from "@/lib/sync";
+import { ownerIdFor, type Workspace } from "@/lib/workspace";
 
 export default async function HomePage() {
   const viewer = await getViewer();
@@ -15,11 +16,13 @@ export default async function HomePage() {
     return <SignInScreen googleReady={googleSignInConfigured()} />;
   }
 
+  const workspace: Workspace = { ownerId, demo: Boolean(viewer.demo), viewer };
+  await syncPlannedQuietly(workspace);
   const firstName = viewer.user?.name.split(" ")[0];
   const greeting = greetingFor(new Date());
 
   return (
-    <AppShell workspace={{ ownerId, demo: Boolean(viewer.demo), viewer }}>
+    <AppShell workspace={workspace}>
       <h1 className="text-3xl font-semibold tracking-tight">
         {greeting}
         {firstName ? `, ${firstName}` : ""}.

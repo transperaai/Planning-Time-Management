@@ -2,6 +2,8 @@ import {
   NotOurEventError,
   type BusyBlock,
   type CalendarGateway,
+  type PlannedChange,
+  type PlannedChanges,
   type PlannedEventInput,
   type TimeRange,
 } from "./types";
@@ -189,6 +191,41 @@ export class GoogleCalendarGateway implements CalendarGateway {
       start: { dateTime: range.start.toISOString(), timeZone: range.timeZone },
       end: { dateTime: range.end.toISOString(), timeZone: range.timeZone },
     });
+  }
+
+  /**
+   * Incremental sync of the Planned calendar using Google's sync tokens.
+   * A 410 Gone means the token expired and a full sync is needed.
+   */
+  async listPlannedChanges(calendarId: string, syncToken: string | null): Promise<PlannedChanges> {
+    const changes: PlannedChange[] = [];
+    let pageToken: string | undefined;
+    let nextSyncToken: string | undefined;
+    try {
+      do {
+        const page = await this.request<{ items?: GoogleEvent[]; nextPageToken?: string; nextSyncToken?: string }>(
+          "GET",
+          `/calendars/${encodeURIComponent(calendarId)}/events`,
+          {
+            maxResults: "250",
+            ...(syncToken ? { syncToken } : { singleEvents: "true" }),
+            ...(pageToken ? { pageToken } : {}),
+          },
+        );
+        for (const e of page?.items ?? []) {
+          if (e.status === "cancelled") changes.push({ eventId: e.id, kind: "deleted" });
+          else if (e.start?.dateTime && e.end?.dateTime) {
+            changes.push({ eventId: e.id, kind: "present", start: new Date(e.start.dateTime), end: new Date(e.end.dateTime) });
+          }
+        }
+        pageToken = page?.nextPageToken;
+        nextSyncToken = page?.nextSyncToken ?? nextSyncToken;
+      } while (pageToken);
+    } catch (error) {
+      if (error instanceof GoogleCalendarError && error.status === 410) return { expired: true };
+      throw error;
+    }
+    return { expired: false, changes, nextSyncToken: nextSyncToken ?? syncToken ?? "" };
   }
 
   async deletePlannedEvent(calendarId: string, eventId: string): Promise<void> {

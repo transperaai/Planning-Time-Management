@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { placeTask, unscheduleTask, type ScheduleResult } from "@/lib/schedule";
+import { pretendGoogleChange, type PretendChange } from "@/lib/demo-google";
 import { requireWorkspace } from "@/lib/workspace";
 
 export async function placeTaskAction(taskId: string, startIso: string, overrideReason?: string): Promise<ScheduleResult> {
@@ -29,4 +30,11 @@ export async function unscheduleTaskAction(taskId: string): Promise<{ ok: boolea
   }
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+export async function pretendGoogleChangeAction(taskId: string, change: PretendChange): Promise<void> {
+  const workspace = await requireWorkspace();
+  if (!workspace.demo) return;
+  await pretendGoogleChange(workspace, taskId, change);
+  revalidatePath("/", "layout");
 }

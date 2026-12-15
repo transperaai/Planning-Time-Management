@@ -3,12 +3,12 @@ import { AppShell } from "@/components/app-shell";
 import { InboxList } from "@/components/inbox-list";
 import { listInbox } from "@/lib/inbox";
 import { formatEstimate } from "@/planning-engine";
-import { requireWorkspace } from "@/lib/workspace";
+import { openWorkspace } from "@/lib/open-workspace";
 
 export const metadata: Metadata = { title: "Inbox · Planner" };
 
 export default async function InboxPage() {
-  const workspace = await requireWorkspace();
+  const workspace = await openWorkspace();
   const items = await listInbox(workspace.ownerId);
 
   return (

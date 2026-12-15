@@ -1,6 +1,17 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
-import { calendarGatewayFor, fakeCalendarState, type CalendarGateway } from "@/calendar-gateway";
+import {
+  calendarGatewayFor,
+  FakeCalendarGateway,
+  fakeCalendarState,
+  restoreFakeCalendar,
+  storeFakeCalendar,
+  type CalendarGateway,
+  type FakeCalendarState,
+  type PlannedEventInput,
+  type StoredFakeCalendar,
+  type TimeRange,
+} from "@/calendar-gateway";
 import { demoCalendarEvents } from "@/demo/seed";
 import { getAuth } from "./auth";
 import { getDb, schema } from "./db";
@@ -19,38 +30,106 @@ export async function plannedCalendarIdFor(ownerId: string): Promise<string | nu
 
 export async function rememberPlannedCalendar(ownerId: string, calendarId: string): Promise<void> {
   const db = await getDb();
+  const [row] = await db.select().from(schema.calendarSettings).where(eq(schema.calendarSettings.ownerId, ownerId));
+  if (row?.plannedCalendarId === calendarId) return;
+  // A different Planned calendar means the old sync token is meaningless.
   await db
     .insert(schema.calendarSettings)
     .values({ ownerId, plannedCalendarId: calendarId })
     .onConflictDoUpdate({
       target: schema.calendarSettings.ownerId,
-      set: { plannedCalendarId: calendarId, updatedAt: new Date() },
+      set: { plannedCalendarId: calendarId, plannedSyncToken: null, updatedAt: new Date() },
     });
 }
 
+export async function plannedSyncTokenFor(ownerId: string): Promise<string | null> {
+  const db = await getDb();
+  const [row] = await db
+    .select({ token: schema.calendarSettings.plannedSyncToken })
+    .from(schema.calendarSettings)
+    .where(eq(schema.calendarSettings.ownerId, ownerId));
+  return row?.token ?? null;
+}
+
+export async function rememberPlannedSyncToken(ownerId: string, token: string): Promise<void> {
+  const db = await getDb();
+  await db
+    .insert(schema.calendarSettings)
+    .values({ ownerId, plannedSyncToken: token })
+    .onConflictDoUpdate({ target: schema.calendarSettings.ownerId, set: { plannedSyncToken: token, updatedAt: new Date() } });
+}
+
 /**
- * The calendar gateway for this workspace. Demo mode always gets the fake,
- * seeded with a pretend week and the demo's own Planned blocks; only a real
- * signed-in user reaches Google.
+ * Demo mode's pretend Google: a fake that writes itself back to the database
+ * after every change, so it behaves like a calendar that lives somewhere else.
  */
-export async function calendarFor(workspace: Workspace, weekOf: Date): Promise<CalendarGateway> {
-  if (workspace.demo || !workspace.viewer.user) {
+export class DemoCalendarGateway extends FakeCalendarGateway {
+  constructor(
+    state: FakeCalendarState,
+    private readonly ownerId: string,
+  ) {
+    super(state);
+  }
+
+  async save(): Promise<void> {
     const db = await getDb();
+    const state = storeFakeCalendar(this.state);
+    await db
+      .insert(schema.demoCalendar)
+      .values({ ownerId: this.ownerId, state })
+      .onConflictDoUpdate({ target: schema.demoCalendar.ownerId, set: { state, updatedAt: new Date() } });
+  }
+
+  override async createPlannedEvent(calendarId: string, event: PlannedEventInput): Promise<string> {
+    const id = await super.createPlannedEvent(calendarId, event);
+    await this.save();
+    return id;
+  }
+
+  override async movePlannedEvent(calendarId: string, eventId: string, range: TimeRange & { timeZone: string }): Promise<void> {
+    await super.movePlannedEvent(calendarId, eventId, range);
+    await this.save();
+  }
+
+  override async deletePlannedEvent(calendarId: string, eventId: string): Promise<void> {
+    await super.deletePlannedEvent(calendarId, eventId);
+    await this.save();
+  }
+}
+
+async function demoCalendarFor(ownerId: string, weekOf: Date): Promise<DemoCalendarGateway> {
+  const db = await getDb();
+  const busy = demoCalendarEvents(weekOf);
+  const [stored] = await db.select().from(schema.demoCalendar).where(eq(schema.demoCalendar.ownerId, ownerId));
+  let state: FakeCalendarState;
+  if (stored) {
+    state = restoreFakeCalendar(stored.state as StoredFakeCalendar, busy);
+  } else {
+    // First visit: the pretend Planned calendar holds exactly what the app has scheduled.
     const blocks = await db
       .select()
       .from(schema.scheduledBlock)
       .innerJoin(schema.task, eq(schema.task.id, schema.scheduledBlock.taskId))
-      .where(eq(schema.scheduledBlock.ownerId, workspace.ownerId));
-    const state = fakeCalendarState(
-      demoCalendarEvents(weekOf),
+      .where(eq(schema.scheduledBlock.ownerId, ownerId));
+    state = fakeCalendarState(
+      busy,
       blocks.map((b) => [
         b.scheduled_block.calendarEventId,
         { title: b.task.title, start: b.scheduled_block.start, end: b.scheduled_block.end, timeZone: "Australia/Melbourne" },
       ]),
     );
-    state.plannedCalendarId = DEMO_PLANNED_CALENDAR;
-    return calendarGatewayFor({ demo: true, fake: state });
   }
+  state.plannedCalendarId = DEMO_PLANNED_CALENDAR;
+  return new DemoCalendarGateway(state, ownerId);
+}
+
+/**
+ * The calendar gateway for this workspace. Demo mode always gets the fake
+ * (a pretend week plus the demo's own Planned calendar); only a real
+ * signed-in user reaches Google.
+ */
+export async function calendarFor(workspace: Workspace, weekOf: Date): Promise<CalendarGateway> {
+  if (workspace.demo || !workspace.viewer.user) return demoCalendarFor(workspace.ownerId, weekOf);
 
   const userId = workspace.viewer.user.id;
   return calendarGatewayFor({

@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DateTime } from "luxon";
 import { AppShell } from "@/components/app-shell";
+import { PretendGooglePanel } from "@/components/pretend-google-panel";
 import { WeekView, type WeekViewData } from "@/components/week-view";
 import type { BusyBlock } from "@/calendar-gateway";
 import { getBoundaries } from "@/lib/boundaries";
 import { calendarFor } from "@/lib/calendar";
 import { listScheduledBlocks } from "@/lib/schedule";
 import { listTasks } from "@/lib/tasks";
-import { requireWorkspace } from "@/lib/workspace";
+import { openWorkspace } from "@/lib/open-workspace";
 import { planningWeekOf, wallsForWeek } from "@/planning-engine";
 
 export const metadata: Metadata = { title: "Week · Planner" };
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Week · Planner" };
 const hourOf = (time: string) => Number(time.slice(0, 2)) + Number(time.slice(3, 5)) / 60;
 
 export default async function WeekPage({ searchParams }: PageProps<"/week">) {
-  const workspace = await requireWorkspace();
+  const workspace = await openWorkspace();
   const boundaries = await getBoundaries(workspace.ownerId);
   const zone = boundaries.timeZone;
 
@@ -101,6 +102,14 @@ export default async function WeekPage({ searchParams }: PageProps<"/week">) {
         </p>
       )}
       <WeekView data={data} />
+      {workspace.demo && (
+        <PretendGooglePanel
+          blocks={blocks.map((b) => {
+            const s = DateTime.fromJSDate(b.start, { zone });
+            return { taskId: b.taskId, title: b.title, when: `${s.toFormat("ccc")} ${s.toFormat(s.minute ? "h:mma" : "ha").toLowerCase()}` };
+          })}
+        />
+      )}
     </AppShell>
   );
 }

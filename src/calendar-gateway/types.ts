@@ -23,6 +23,16 @@ export class NotOurEventError extends Error {
   }
 }
 
+/** What happened to a Planned event since the last sync. */
+export type PlannedChange =
+  | { eventId: string; kind: "present"; start: Date; end: Date }
+  | { eventId: string; kind: "deleted" };
+
+export type PlannedChanges =
+  | { expired: false; changes: PlannedChange[]; nextSyncToken: string }
+  /** The sync token is too old; call again with no token for a full list. */
+  | { expired: true };
+
 export interface CalendarGateway {
   /** Which implementation this is. Useful for logging and tests, never for branching logic. */
   readonly kind: "google" | "fake";
@@ -36,4 +46,9 @@ export interface CalendarGateway {
   movePlannedEvent(calendarId: string, eventId: string, range: TimeRange & { timeZone: string }): Promise<void>;
   /** Deletes an event the app created. Already gone is fine. Throws NotOurEventError for anything else. */
   deletePlannedEvent(calendarId: string, eventId: string): Promise<void>;
+  /**
+   * Planned-calendar events changed since `syncToken`, or every current event
+   * (a full list) when the token is null. Includes changes the app made itself.
+   */
+  listPlannedChanges(calendarId: string, syncToken: string | null): Promise<PlannedChanges>;
 }
