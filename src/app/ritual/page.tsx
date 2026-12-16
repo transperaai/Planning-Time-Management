@@ -62,16 +62,16 @@ async function Intro({ workspace }: { workspace: Workspace }) {
   return (
     <>
       <p className="mt-2 text-muted">About thirty minutes, four steps. When you&apos;re done, Monday is decided and nothing is rattling around.</p>
-      <ol className="mt-6 space-y-2">
+      <ol className="mt-6 grid gap-3 sm:grid-cols-2">
         {RITUAL_STEPS.map((s, i) => (
-          <li key={s} className="flex items-center gap-3">
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-line text-xs">{i + 1}</span>
+          <li key={s} className="flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 shadow-card">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent">{i + 1}</span>
             {RITUAL_STEP_LABEL[s]}
           </li>
         ))}
       </ol>
       <form action={startRitualAction} className="mt-8">
-        <button type="submit" className="rounded-lg bg-accent px-5 py-2.5 font-medium text-white">
+        <button type="submit" className="rounded-lg bg-accent px-5 py-2.5 font-medium text-white hover:bg-accent-strong">
           Start Ritual
         </button>
       </form>

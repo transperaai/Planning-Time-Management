@@ -23,7 +23,7 @@ export function GoogleSignInButton({ disabled }: { disabled: boolean }) {
         type="button"
         onClick={signIn}
         disabled={disabled || pending}
-        className="w-full rounded-xl bg-accent px-5 py-3 font-medium text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-xl bg-accent px-5 py-3 font-medium text-white shadow-sm transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
       >
         {pending ? "Opening Google…" : "Sign in with Google"}
       </button>

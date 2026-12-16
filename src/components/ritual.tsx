@@ -119,7 +119,7 @@ export function InboxTriage({ items }: { items: Item[] }) {
     });
 
   return (
-    <section aria-label="Inbox item" className="mt-6 rounded-2xl border border-line bg-card px-6 py-6">
+    <section aria-label="Inbox item" className="mt-6 rounded-2xl border border-line bg-card px-6 py-6 shadow-card">
       <p className="text-sm text-muted">{left.length === 1 ? "Last one" : `${left.length} to go`}</p>
       <p className="mt-2 text-xl break-words">{item.title}</p>
       <div className="mt-5 flex flex-wrap gap-2">

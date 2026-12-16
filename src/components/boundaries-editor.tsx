@@ -112,7 +112,7 @@ export function BoundariesEditor({ saved, previewAt }: { saved: BoundariesTempla
           <button
             type="submit"
             disabled={pending || problems.length > 0}
-            className="rounded-lg bg-accent px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50"
+            className="rounded-lg bg-accent px-4 py-2 font-medium text-white hover:bg-accent-strong disabled:opacity-50"
           >
             {pending ? "Saving…" : "Save Boundaries"}
           </button>

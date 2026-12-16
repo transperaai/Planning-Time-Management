@@ -68,7 +68,7 @@ export function SomedayShelfView({ shelf }: { shelf: SomedayShelf }) {
           <h2 id="someday-outcomes" className="text-lg font-semibold">Outcomes</h2>
           <ul className="mt-3 space-y-2" aria-label="Outcomes on Someday">
             {shelf.outcomes.map((o) => (
-              <li key={o.id} className="flex items-start justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3">
+              <li key={o.id} className="flex items-start justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3 shadow-card">
                 <div className="min-w-0">
                   <p className="font-medium">{o.title}</p>
                   {o.why && <p className="text-sm text-muted italic">{o.why}</p>}
@@ -88,7 +88,7 @@ export function SomedayShelfView({ shelf }: { shelf: SomedayShelf }) {
           <h2 id="someday-projects" className="text-lg font-semibold">Projects</h2>
           <ul className="mt-3 space-y-2" aria-label="Projects on Someday">
             {shelf.projects.map((p) => (
-              <li key={p.id} className="flex items-start justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3">
+              <li key={p.id} className="flex items-start justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3 shadow-card">
                 <div className="min-w-0">
                   <p className="font-medium">{p.title}</p>
                   <p className="text-sm text-muted">In {p.home}</p>
@@ -111,7 +111,7 @@ export function SomedayShelfView({ shelf }: { shelf: SomedayShelf }) {
       {shelf.tasks.length > 0 && (
         <section aria-labelledby="someday-tasks">
           <h2 id="someday-tasks" className="text-lg font-semibold">Tasks</h2>
-          <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-card" aria-label="Tasks on Someday">
+          <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-card shadow-card" aria-label="Tasks on Someday">
             {shelf.tasks.map((t) => (
               <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <span className="min-w-0">

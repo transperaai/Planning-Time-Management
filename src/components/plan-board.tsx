@@ -267,7 +267,7 @@ function OutcomeCard({ outcome, outcomes }: { outcome: Outcome; outcomes: Outcom
   const [pending, startTransition] = useTransition();
   const preview = usePreview(parking ? outcome.id : null);
   return (
-    <section className="rounded-2xl border border-line bg-card p-5" aria-label={outcome.title}>
+    <section className="rounded-2xl border border-line bg-card p-5 shadow-card" aria-label={outcome.title}>
       {editing ? (
         <TitleWhyForm
           label={`Edit ${outcome.title}`}
@@ -439,7 +439,7 @@ export function PlanBoard({ plan, tasks = [], outcomeCap = 3 }: { plan: PlanView
         />
       )}
 
-      <section className="rounded-2xl border border-line bg-card/60 p-5" aria-label="Life admin">
+      <section className="rounded-2xl border border-line bg-card/60 p-5 shadow-card" aria-label="Life admin">
         <h2 className="text-lg font-semibold">Life admin</h2>
         <p className="mt-1 text-sm text-muted">Things that need doing but don&apos;t serve an Outcome.</p>
         <ProjectList projects={plan.lifeAdmin} outcomes={plan.outcomes} home={{ kind: "life-admin" }} groupName="Life admin" />

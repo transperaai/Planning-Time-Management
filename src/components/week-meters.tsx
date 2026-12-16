@@ -7,7 +7,7 @@ export function HoursLeftBar({ thisWeek, nextWeek }: { thisWeek: WeekCapacity; n
   const detail = (c: WeekCapacity) =>
     `${formatHours(c.focusMinutes)} of Focus time, less ${formatHours(c.scheduledMinutes)} scheduled and ${formatHours(c.weeklyBufferMinutes)} held back for overruns`;
   return (
-    <section aria-label="Hours left" className="flex flex-wrap gap-x-6 gap-y-1 rounded-xl border border-line bg-card px-4 py-2.5 text-sm">
+    <section aria-label="Hours left" className="flex flex-wrap gap-x-6 gap-y-1 rounded-xl border border-line bg-card px-4 py-2.5 text-sm shadow-card">
       <p title={detail(thisWeek)}>
         <span className="font-medium">This week:</span> {say(thisWeek)}
       </p>
