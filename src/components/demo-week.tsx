@@ -25,7 +25,7 @@ export async function DemoWeek({ ownerId }: { ownerId: string }) {
 
   return (
     <div className="mt-8 grid gap-6 md:grid-cols-2">
-      <section className="rounded-2xl border border-line bg-card p-5">
+      <section className="rounded-2xl border border-line bg-card p-5 shadow-card">
         <h2 className="flex justify-between font-semibold">
           Outcomes
           <Link href="/plan" className="text-sm font-normal text-accent hover:underline">
@@ -47,7 +47,7 @@ export async function DemoWeek({ ownerId }: { ownerId: string }) {
         </ul>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-5">
+      <section className="rounded-2xl border border-line bg-card p-5 shadow-card">
         <h2 className="flex justify-between font-semibold">
           This week&apos;s calendar
           <Link href="/week" className="text-sm font-normal text-accent hover:underline">
@@ -69,7 +69,7 @@ export async function DemoWeek({ ownerId }: { ownerId: string }) {
         </ul>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-5 md:col-span-2">
+      <section className="rounded-2xl border border-line bg-card p-5 md:col-span-2 shadow-card">
         <h2 className="font-semibold">Ready to plan</h2>
         <ul className="mt-3 divide-y divide-line text-sm">
           {tasks.map((t) => (

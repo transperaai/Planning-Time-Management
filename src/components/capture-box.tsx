@@ -10,20 +10,6 @@ function isTyping(target: EventTarget | null): boolean {
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
-/** Header button that opens the capture box (also reachable with the N key or Ctrl/Cmd+K). */
-export function OpenCaptureButton() {
-  return (
-    <button
-      type="button"
-      onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}
-      className="hidden items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-muted hover:text-foreground sm:flex"
-    >
-      Capture
-      <kbd className="rounded border border-line px-1 text-xs">N</kbd>
-    </button>
-  );
-}
-
 export function CaptureBox() {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");

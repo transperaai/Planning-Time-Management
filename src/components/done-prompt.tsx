@@ -68,7 +68,7 @@ export function DonePrompt(props: {
           <button type="button" disabled={pending} onClick={() => finish(null)} className="text-sm text-muted hover:text-foreground">
             Skip
           </button>
-          <button type="submit" disabled={pending || !minutes} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50">
+          <button type="submit" disabled={pending || !minutes} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-50">
             Done
           </button>
         </div>

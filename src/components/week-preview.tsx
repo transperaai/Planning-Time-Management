@@ -20,7 +20,7 @@ export function WeekPreview({ template, at }: { template: BoundariesTemplate; at
   const local = (d: Date) => DateTime.fromJSDate(d, { zone: template.timeZone });
 
   return (
-    <figure aria-label="Week preview" className="rounded-2xl border border-line bg-card p-4">
+    <figure aria-label="Week preview" className="rounded-2xl border border-line bg-card p-4 shadow-card">
       <div className="grid grid-cols-[2.5rem_repeat(7,1fr)] gap-1 text-center text-xs text-muted">
         <span />
         {DAYS.map((d) => (

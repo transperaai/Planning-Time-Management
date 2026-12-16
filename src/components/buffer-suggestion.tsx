@@ -9,7 +9,7 @@ export function BufferSuggestionCard({ sentence, note }: { sentence: string | nu
   const [pending, startTransition] = useTransition();
   if (done) {
     return (
-      <p role="status" className="mt-4 rounded-xl border border-line bg-card px-4 py-3 text-sm">
+      <p role="status" className="mt-4 rounded-xl border border-line bg-card px-4 py-3 text-sm shadow-card">
         {done}
       </p>
     );
