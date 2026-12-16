@@ -7,6 +7,7 @@ import { openWorkspace } from "@/lib/open-workspace";
 import { getWeeklyReview } from "@/lib/review";
 import { planningWeekOf } from "@/planning-engine";
 import { WeeklyReviewBody } from "@/components/weekly-review";
+import { BufferSuggestionPanel } from "@/components/buffer-suggestion-panel";
 
 export const metadata: Metadata = { title: "Weekly review · Planner" };
 
@@ -47,6 +48,7 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
       </div>
       <p className="mt-1 text-muted">A mirror, not a report card. What happened, in your own words.</p>
 
+      <BufferSuggestionPanel ownerId={workspace.ownerId} />
       <WeeklyReviewBody review={review} isThisWeek={isThisWeek} />
     </AppShell>
   );

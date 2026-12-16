@@ -33,7 +33,7 @@ export function InboxList({ items }: { items: Item[] }) {
   }
 
   return (
-    <ul className="mt-6 divide-y divide-line rounded-2xl border border-line bg-card" aria-label="Inbox items">
+    <ul className="mt-6 divide-y divide-line rounded-2xl border border-line bg-card shadow-card" aria-label="Inbox items">
       {visible.map((item) => (
         <li key={item.id} className="group flex items-center justify-between gap-3 px-5 py-3">
           <Link href={`/tasks/${item.id}`} className="min-w-0 break-words hover:text-accent">

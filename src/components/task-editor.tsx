@@ -250,7 +250,7 @@ export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTa
       <section aria-label="Steps">
         <h2 className="text-sm font-medium">Steps</h2>
         {steps.length > 0 && (
-          <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-card">
+          <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-card shadow-card">
             {steps.map((s, i) => (
               <li key={s.key} className="flex items-center gap-3 px-3 py-2">
                 <input
@@ -333,7 +333,7 @@ export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTa
               disabled={pending || problems.length > 0 || estimateInvalid}
               onClick={() => markReady()}
               title={problems.map((p) => p.message).join(" · ")}
-              className="rounded-lg bg-accent px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-2 font-medium text-white hover:bg-accent-strong disabled:opacity-50"
             >
               Mark Ready
             </button>
@@ -343,7 +343,7 @@ export function TaskEditor({ task, projects, bufferPercent }: { task: EditableTa
               type="button"
               disabled={pending}
               onClick={() => setTicking(true)}
-              className="rounded-lg bg-accent px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50"
+              className="rounded-lg bg-accent px-4 py-2 font-medium text-white hover:bg-accent-strong disabled:opacity-50"
             >
               Mark done
             </button>
@@ -453,7 +453,7 @@ function SplitPanel(props: {
           type="button"
           disabled={!valid}
           onClick={() => props.onSplit(parsed.map((p) => ({ title: p.title, estimateMinutes: p.estimateMinutes! })))}
-          className="rounded-lg bg-accent px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50"
+          className="rounded-lg bg-accent px-4 py-2 font-medium text-white hover:bg-accent-strong disabled:opacity-50"
         >
           Split into {parts.length} Tasks
         </button>

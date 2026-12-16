@@ -26,7 +26,7 @@ export function SyncNoticeList({ notices, wide }: { notices: SyncNoticeItem[]; w
 function RemovedNotice({ notice }: { notice: SyncNoticeItem }) {
   const [pending, start] = useTransition();
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3 text-sm">
+    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3 text-sm shadow-card">
       <p>
         <span className="font-medium">Removed from calendar in Google:</span> {notice.taskTitle}.{" "}
         {notice.isTask ? "It's back in Ready whenever you want to place it again." : "Add it back on the Week if you still want it."}

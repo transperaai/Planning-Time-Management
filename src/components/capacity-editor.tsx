@@ -12,6 +12,12 @@ export function CapacityEditor({ saved }: { saved: CapacitySettings }) {
   const [note, setNote] = useState<string | null>(null);
   const [serverProblems, setServerProblems] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
+  // The Buffer can change from elsewhere (accepting a suggestion): follow it.
+  const [seenBuffer, setSeenBuffer] = useState(saved.bufferPercent);
+  if (saved.bufferPercent !== seenBuffer) {
+    setSeenBuffer(saved.bufferPercent);
+    setBuffer((saved.bufferPercent / 100).toFixed(1));
+  }
 
   const draft: CapacitySettings = {
     bufferPercent: Math.round(Number(buffer) * 100),

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell";
 import { BoundariesEditor } from "@/components/boundaries-editor";
 import { CapacityEditor } from "@/components/capacity-editor";
+import { BufferSuggestionPanel } from "@/components/buffer-suggestion-panel";
 import { MinimumsEditor } from "@/components/minimums-editor";
 import { RitualReminderEditor } from "@/components/ritual-reminder-editor";
 import { DateTime } from "luxon";
@@ -34,6 +35,7 @@ export default async function BoundariesPage() {
       </p>
       <BoundariesEditor saved={template} previewAt={new Date().toISOString()} />
       <CapacityEditor saved={capacity} />
+      <BufferSuggestionPanel ownerId={workspace.ownerId} />
       <MinimumsEditor saved={minimums} />
       <RitualReminderEditor saved={reminder} booked={bookedLabel} />
     </AppShell>

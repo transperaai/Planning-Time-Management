@@ -56,7 +56,7 @@ export function QuoteTool() {
           </span>
           <input type="date" aria-label="Start date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={`${field} mt-1 block`} />
         </label>
-        <button type="submit" disabled={pending || !estimate.trim()} className="rounded-lg bg-accent px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-50">
+        <button type="submit" disabled={pending || !estimate.trim()} className="rounded-lg bg-accent px-4 py-2 font-medium text-white hover:bg-accent-strong disabled:opacity-50">
           {pending ? "Working it out…" : "Get a quote"}
         </button>
       </form>
@@ -68,7 +68,7 @@ export function QuoteTool() {
       )}
 
       {result && (
-        <section aria-label="Quote" className="rounded-2xl border border-line bg-card p-6">
+        <section aria-label="Quote" className="rounded-2xl border border-line bg-card p-6 shadow-card">
           {result.found ? (
             <>
               <p className="text-2xl font-semibold">Earliest honest date: {quoteDateShort(result.date)}</p>

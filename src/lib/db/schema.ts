@@ -258,6 +258,8 @@ export const capacitySettings = pgTable("capacity_settings", {
   playMinimumMinutes: integer("play_minimum_minutes").notNull().default(180),
   faithMinimumMinutes: integer("faith_minimum_minutes").notNull().default(90),
   /** Friday Ritual nudge: ISO weekday (5 = Friday) and local "HH:mm". */
+  /** The Buffer suggestion you last said no to, so it stays quiet until the numbers move. */
+  bufferSuggestionIgnored: integer("buffer_suggestion_ignored"),
   ritualWeekday: integer("ritual_weekday").notNull().default(5),
   ritualTime: text("ritual_time").notNull().default("16:30"),
   /** The next nudge, booked on the Planned calendar. */

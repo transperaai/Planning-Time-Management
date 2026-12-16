@@ -14,7 +14,7 @@ export function WeeklyReviewBody({ review, isThisWeek }: { review: WeeklyReview;
 
   return (
     <>
-      <section aria-labelledby="estimates" className="mt-8">
+      <section aria-labelledby="estimates" className="mt-6 rounded-2xl border border-line bg-card p-6 shadow-card">
         <h2 id="estimates" className="text-lg font-semibold">Estimates vs actuals</h2>
         <p className="mt-1">{ratioSentence(estimates.ratio)}</p>
         {estimates.rows.length === 0 ? (
@@ -57,7 +57,7 @@ export function WeeklyReviewBody({ review, isThisWeek }: { review: WeeklyReview;
         )}
       </section>
 
-      <section aria-labelledby="overrides" className="mt-10">
+      <section aria-labelledby="overrides" className="mt-6 rounded-2xl border border-line bg-card p-6 shadow-card">
         <h2 id="overrides" className="text-lg font-semibold">Overrides</h2>
         {overrides.length === 0 ? (
           <p className="mt-1 text-sm text-muted">No boundaries broken this week.</p>
@@ -69,7 +69,7 @@ export function WeeklyReviewBody({ review, isThisWeek }: { review: WeeklyReview;
             </p>
             <ul className="mt-3 space-y-2" aria-label="Overrides this week">
               {overrides.map((o) => (
-                <li key={o.id} className="rounded-xl border border-line bg-card px-4 py-3">
+                <li key={o.id} className="rounded-xl border border-line bg-card px-4 py-3 shadow-card">
                   <p className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{o.title}</span>
                     <span className="text-sm text-muted">
@@ -87,7 +87,7 @@ export function WeeklyReviewBody({ review, isThisWeek }: { review: WeeklyReview;
         )}
       </section>
 
-      <section aria-labelledby="decisions" className="mt-10">
+      <section aria-labelledby="decisions" className="mt-6 rounded-2xl border border-line bg-card p-6 shadow-card">
         <h2 id="decisions" className="text-lg font-semibold">What gave way</h2>
         {decisions.length === 0 ? (
           <p className="mt-1 text-sm text-muted">The Capacity gate didn&apos;t need to ask this week.</p>
@@ -103,7 +103,7 @@ export function WeeklyReviewBody({ review, isThisWeek }: { review: WeeklyReview;
         )}
       </section>
 
-      <section aria-labelledby="minimums" className="mt-10">
+      <section aria-labelledby="minimums" className="mt-6 rounded-2xl border border-line bg-card p-6 shadow-card">
         <h2 id="minimums" className="text-lg font-semibold">Play and Time with Jesus</h2>
         <ul className="mt-3 space-y-1" aria-label="Weekly minimums">
           {PROTECTED_KINDS.map((kind) => {

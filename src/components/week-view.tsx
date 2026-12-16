@@ -200,7 +200,7 @@ export function WeekView({ data, panels = { ready: true, protect: true } }: { da
     <div className="mt-6 grid gap-4 lg:grid-cols-[14rem_1fr]">
       <div className="space-y-4 lg:self-start">
       {panels.ready && (
-      <aside aria-label="Ready to schedule" className="rounded-2xl border border-line bg-card p-3">
+      <aside aria-label="Ready to schedule" className="rounded-2xl border border-line bg-card p-3 shadow-card">
         <h2 className="text-sm font-semibold">Ready to schedule</h2>
         <p className="text-xs text-muted">Drag a Task onto a free slot.</p>
         {data.readyTasks.length === 0 ? (
@@ -227,7 +227,7 @@ export function WeekView({ data, panels = { ready: true, protect: true } }: { da
       </aside>
       )}
       {panels.protect && (
-      <aside aria-label="Protect time" className="rounded-2xl border border-line bg-card p-3">
+      <aside aria-label="Protect time" className="rounded-2xl border border-line bg-card p-3 shadow-card">
         <h2 className="text-sm font-semibold">Protect time</h2>
         <p className="text-xs text-muted">Drag onto any time, evenings and weekends too.</p>
         <ul className="mt-3 space-y-2">
@@ -251,7 +251,7 @@ export function WeekView({ data, panels = { ready: true, protect: true } }: { da
       )}
       </div>
 
-    <div className="overflow-x-auto rounded-2xl border border-line bg-card p-3">
+    <div className="overflow-x-auto rounded-2xl border border-line bg-card p-3 shadow-card">
       <div className="grid min-w-[760px] grid-cols-[3rem_repeat(7,1fr)] gap-1">
         <span />
         {days.map((d) => {
@@ -492,7 +492,7 @@ export function WeekView({ data, panels = { ready: true, protect: true } }: { da
               />
             </label>
             <div className="mt-4 flex justify-end gap-3">
-              <button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90" onClick={() => setGivingUp(null)}>
+              <button type="button" className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-strong" onClick={() => setGivingUp(null)}>
                 Keep it
               </button>
               <button type="submit" disabled={!giveUpReason.trim() || pending} className="rounded-lg border border-line bg-white px-4 py-2 text-sm hover:border-accent disabled:opacity-50">

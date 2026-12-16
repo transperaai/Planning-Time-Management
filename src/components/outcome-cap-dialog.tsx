@@ -86,7 +86,7 @@ export function OutcomeCapDialog(props: {
             type="button"
             disabled={!picked || props.pending}
             onClick={() => props.onChoose(picked === "someday" ? { someday: true } : { park: picked! })}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-50"
           >
             {picked === "someday" ? "Put it on Someday" : "Move to Someday"}
           </button>
@@ -118,7 +118,7 @@ export function ParkConfirmDialog(props: {
             type="button"
             disabled={props.pending}
             onClick={props.onConfirm}
-            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-50"
           >
             Move to Someday
           </button>
